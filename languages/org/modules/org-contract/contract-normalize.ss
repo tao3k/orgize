@@ -4,7 +4,7 @@
                  event-kind token-event-token-kind token-event-lexeme))
 (export contract-events->rows)
 
-(defstruct contract-form (kind value))
+(defstruct contract-form (kind value) final: #t)
 
 (def (atom-value form)
   (and (eq? (contract-form-kind form) 'atom) (contract-form-value form)))

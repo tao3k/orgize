@@ -1,14 +1,14 @@
 ;;; Org fields use native Records; only catalog and predicate bounds are Org policy.
 (import (only-in :clan/poo/object .ref)
-        (only-in :clan/poo/type define-type Type. element? Any Bool Fun
-                 Record String List Exactly Enum Or OrFalse)
+        (only-in :clan/poo/type define-type Type. element? Bool Fun
+                 Record String List Exactly Enum Or Nullable)
         (only-in :clan/poo/number UInt)
         (only-in :std/list/list every)
         (only-in :gerbil-parser/graph-support/query GraphQueryViewContract graph-query-context?)
         (only-in :gerbil-parser/graph-support/values
-                 graph-node-label graph-node-fields graph-field-name)
+                 graph-projection? graph-node-label graph-node-fields graph-field-name)
         (only-in "graph-shape.ss" org-graph-shape org-headline-extra-fields))
-(export OrgElementRow OrgElementId OrgElementKind
+(export OrgElementRow OrgElementId OrgElementKind OrgFieldValue OrgGraphProjection
         +org-element-schema+ +org-element-query-kind+
         +org-element-clause-kind+ +org-element-graph-kind+
         +org-element-context-kind+ +org-element-profile-kind+
@@ -94,7 +94,7 @@
   (Record kind: [(Exactly +org-element-query-kind+)]
           schema: [(Exactly +org-element-schema+)]
           node-kind: [String] groups: [OrgPredicateGroups]
-          relation: [(Enum any at child-of descendant-of)] target: [(OrFalse OrgTarget)]))
+          relation: [(Enum any at child-of descendant-of)] target: [(Nullable OrgTarget)]))
 (define-type (OrgElementQuery @ QueryFields)
   .element?:
   (lambda (v)
@@ -109,18 +109,27 @@
 (define-type OrgElementPredicate
   (Record kind: [(Exactly +org-element-predicate-kind+)]
           schema: [(Exactly +org-element-schema+)] groups: [OrgPredicateGroups]))
+(define-type (OrgFieldValue @ Type.)
+  .element?: (lambda (v)
+               (or (not v)
+                   (string? v)
+                   (exact-integer? v)
+                   (boolean? v)
+                   (and (list? v) (every string? v))
+                   (and (vector? v) (every string? (vector->list v))))))
 (define-type OrgElementGraphView
   (Record [(.ref (GraphQueryViewContract OrgElementRow OrgElementId OrgElementKind) 'value-contract)]
           kind: [(Exactly +org-element-graph-kind+)] schema: [(Exactly +org-element-schema+)]
-          field-of: [(Fun Any <- OrgElementRow String)]))
+          field-of: [(Fun OrgFieldValue <- OrgElementRow String)]))
 (define-type (OrgGraphIndex @ Type.) .element?: graph-query-context?)
+(define-type (OrgGraphProjection @ Type.) .element?: graph-projection?)
 (define-type OrgElementQueryContext
   (Record kind: [(Exactly +org-element-context-kind+)]
           schema: [(Exactly +org-element-schema+)]
           graph: [OrgElementGraphView] index: [OrgGraphIndex]))
 (define-type OrgElementsProfile
   (Record kind: [(Exactly +org-element-profile-kind+)]
-          schema: [(Exactly +org-element-schema+)] inventory: [(List Any)] projection: [Any]))
+          schema: [(Exactly +org-element-schema+)] inventory: [(List OrgName)] projection: [OrgGraphProjection]))
 (define-type OrgNamedElementQuery
   (Record kind: [(Exactly +org-element-named-query-kind+)]
           schema: [(Exactly +org-element-schema+)] id: [OrgName] query: [OrgElementQuery]))
@@ -132,8 +141,8 @@
 (define-type OrgHeadlineProperties
   (Record kind: [(Exactly +org-headline-properties-kind+)]
           schema: [(Exactly +org-element-schema+)] source-title: [String] title: [String]
-          todo-keyword: [(OrFalse String)] todo-type: [(OrFalse String)]
-          priority: [(OrFalse String)] tags: [(List String)]))
+          todo-keyword: [(Nullable String)] todo-type: [(Nullable String)]
+          priority: [(Nullable String)] tags: [(List String)]))
 
 (def (org-element-query? v) (element? OrgElementQuery v))
 (def (org-element-query-clause? v) (element? OrgElementQueryClause v))

@@ -25,8 +25,11 @@ ci-verify-dependencies:
     set -euo pipefail
     just public-parser-interface-check
     package_root="{{ env_var('GERBIL_PATH') }}/pkg/github.com/tao3k"
-    for package in gerbil-parser gebril-yuanxu; do
-        dependency=$(rg -o "github\.com/tao3k/$package@[^[:space:]\"]+" gerbil.pkg)
+    verify_package() {
+        local package="$1"
+        local manifest="$2"
+        local dependency checkout revision actual expected
+        dependency=$(rg -o "github\.com/tao3k/$package@[^[:space:]\"]+" "$manifest")
         checkout="$package_root/$package"
         revision="${dependency##*@}"
         actual=$(git -C "$checkout" rev-parse HEAD)
@@ -40,7 +43,9 @@ ci-verify-dependencies:
         fi
         git -C "$checkout" diff --quiet HEAD --
         printf '%s -> %s\n' "$dependency" "$actual"
-    done
+    }
+    verify_package gerbil-parser gerbil.pkg
+    verify_package gebril-yuanxu "$package_root/gerbil-parser/gerbil.pkg"
 
 [group('checks')]
 ci-build-program:

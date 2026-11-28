@@ -4,7 +4,7 @@
                  org-contract-policy org-contract-aliases org-severity org-contract-block-plans)
         (only-in :orgize/languages/org/modules/org-parser/property-token-funs org-ascii-lower))
 (export org-contract-document-plan)
-(defstruct contract-source-input (sections blocks))
+(defstruct contract-source-input (sections blocks) final: #t)
 
 ;; Decode the complete counted shape before invoking any source compiler.
 (def (decode-input fields)
