@@ -1,5 +1,5 @@
-# Compilation uses the qualified 2 GiB heap; runtime tests keep scheme_gambopt.
-ci_build_gambopt := replace(scheme_gambopt, "max-heap=1G", "max-heap=2G")
+# Compilation uses a 4 GiB heap for full v0.19 -O build; runtime tests keep scheme_gambopt (1 GiB).
+ci_build_gambopt := replace(scheme_gambopt, "max-heap=1G", "max-heap=4G")
 
 # CI prepares the same compiler-owned program used by Rust and maturin.
 # Package installation owns Parser and inherited POO/Core dependencies.
