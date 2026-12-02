@@ -62,32 +62,34 @@
   .element?: (lambda (v)
                (and (element? PropertyGroups v) (pair? v) (<= (length v) 32)
                     (every (lambda (group) (<= (length group) 16)) v))))
-(def (org-element-kind-rule label)
+(def (org-element-kind-rule (label : :string))
   (let loop ((rules org-graph-shape))
     (cond
      ((null? rules) #f)
      ((equal? label (graph-node-label (car rules))) (car rules))
      (else (loop (cdr rules))))))
 
-(def (org-property-field-name? name)
-  (and (string? name)
-       (> (string-length name) 9)
-       (string=? (substring name 0 9) "property:")))
+(def (org-property-field-name? name) => :boolean
+  (if (and (string? name)
+           (> (string-length name) 9)
+           (string=? (substring name 0 9) "property:"))
+    #t #f))
 
-(def (org-element-field? rule name)
-  (and rule
-       (or (and (member (graph-node-label rule)
-                        '("headline" "inlinetask"))
-                (or (member name org-headline-extra-fields)
-                    (equal? name "level")))
-           (and (member (graph-node-label rule)
-                        '("headline" "inlinetask" "org-data"))
-                (org-property-field-name? name))
-           (let loop ((fields (graph-node-fields rule)))
-             (cond
-              ((null? fields) #f)
-              ((equal? name (graph-field-name (car fields))) #t)
-              (else (loop (cdr fields))))))))
+(def (org-element-field? rule (name : :string)) => :boolean
+  (if (and rule
+           (or (and (member (graph-node-label rule)
+                            '("headline" "inlinetask"))
+                    (or (member name org-headline-extra-fields)
+                        (equal? name "level")))
+               (and (member (graph-node-label rule)
+                            '("headline" "inlinetask" "org-data"))
+                    (org-property-field-name? name))
+               (let loop ((fields (graph-node-fields rule)))
+                 (cond
+                  ((null? fields) #f)
+                  ((equal? name (graph-field-name (car fields))) #t)
+                  (else (loop (cdr fields)))))))
+    #t #f))
 
 
 (def QueryFields
