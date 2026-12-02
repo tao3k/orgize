@@ -52,7 +52,7 @@
 (export org-event-initial org-event-line-forms org-event-finish-forms
         org-event-helpers)
 
-(def (block-by-node node)
+(def (block-by-node (node : :symbol))
   (or (ormap (lambda (block)
                (and (eq? (block-line-block-node block) node) block))
              (line-structure-blocks org-line-structure))
@@ -62,7 +62,7 @@
 (def property-open (block-line-opening property-rule))
 (def property-close (block-line-closing property-rule))
 
-(def (numbered-blocks names)
+(def (numbered-blocks (names : :list))
   (let loop ((rest names) (id 1))
     (if (null? rest) '()
       (cons (make-org-event-block id (block-by-node (car rest)))
@@ -500,7 +500,7 @@
         (offset-less? ,footnote-label-start ,footnote-label-end)
         (line-byte-equal? ,footnote-label-end 93)))
 
-(def (footnote-pending-trivia (reset? #t))
+(def (footnote-pending-trivia (reset? : :boolean := #t))
   (append
    '((start-node OrgTextLine)
      (token TextLine (state-offset footnote-blank-start)
@@ -508,7 +508,7 @@
      (finish-node))
    (if reset? '((set-bool footnote-blank-pending (bool #f))) '())))
 
-(def (footnote-close-forms (reset-open? #t) (pending-inside? #t))
+(def (footnote-close-forms (reset-open? : :boolean := #t) (pending-inside? : :boolean := #t))
   `(,close-paragraph
     ,@list-close-all
     ,table-close-form

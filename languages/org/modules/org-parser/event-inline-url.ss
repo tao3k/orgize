@@ -12,7 +12,7 @@
   '((inline-url-kind 0) (inline-url-open-at 0)
     (inline-url-value-start 0)))
 
-(def (url-link-events target-end angle? (reset? #t))
+(def (url-link-events target-end (angle? : :boolean) (reset? : :boolean := #t))
   (let (close-end (if angle? inline-next target-end))
     `((token TextLine (state-offset inline-cursor)
              (state-offset inline-url-open-at))

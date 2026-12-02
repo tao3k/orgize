@@ -21,7 +21,7 @@
          (publish-job job (org-request->tape bytes native-monotonic-ns native-thread-cpu-ns)))
        (process-contract-job job)))))
 
-(def (run-scheme-runtime)
+(def (run-scheme-runtime) => :fixnum
   (let (actor
         (spawn/name 'org-scheme-runtime
           (lambda ()

@@ -20,7 +20,7 @@
                           (string-ref digits (modulo byte 16))))
                   (u8vector->list digest)))))))
 
-(def (emit-list port name values)
+(def (emit-list (port : :port) (name : :string) values)
   (display "#[rustfmt::skip]\n" port)
   (display "pub const " port)
   (display name port)
@@ -33,7 +33,7 @@
    values)
   (display "];\n" port))
 
-(def (emit-relations port name entries)
+(def (emit-relations (port : :port) (name : :string) (entries : :list))
   (display "#[rustfmt::skip]\n" port)
   (display "pub const " port)
   (display name port)
@@ -52,7 +52,7 @@
    entries)
   (display "];\n" port))
 
-(def (emit-elements port)
+(def (emit-elements (port : :port))
   (display "// Generated from languages/org/modules/org-elements/catalog.ss. Do not edit.\n\n" port)
   (display "pub const ELEMENTS_DIGEST: &str =\n    " port)
   (write (elements-digest) port)

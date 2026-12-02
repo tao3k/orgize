@@ -39,10 +39,10 @@
 
 (define-product-identities projection-identity ledger-keyword-fields ledger-heading-fields)
 
-(def (record-field row ordinals)
+(def (record-field (row : :vector) (ordinals : :list))
   (find (lambda (field) (memv (car field) ordinals)) (vector-ref row 5)))
 
-(def (field-text source field)
+(def (field-text (source : :u8vector) field)
   (if (not field) ""
     (let* ((spans (cdr field))
            (first (car spans))
@@ -56,7 +56,7 @@
         (apply string-append
                (map (lambda (span) (utf8->string source (car span) (cdr span))) spans))))))
 
-(def (ledger-headline-elements source elements todo-profile)
+(def (ledger-headline-elements (source : :u8vector) (elements : :vector) (todo-profile : :list))
   (let loop ((index 1) (directives '()) (title #f) (tag? #f))
     (if (= index (vector-length elements))
       (if title
@@ -80,17 +80,18 @@
                   (record-field row (cadddr ledger-heading-fields)))))
          (else (loop (+ index 1) directives title tag?)))))))
 
-(def (put-word! bytes offset value)
+(def (put-word! (bytes : :u8vector) (offset : :fixnum) (value : :fixnum))
   (##u8vector-set! bytes offset (fxand value 255))
   (##u8vector-set! bytes (fx+ offset 1) (fxand (fxarithmetic-shift-right value 8) 255))
   (##u8vector-set! bytes (fx+ offset 2) (fxand (fxarithmetic-shift-right value 16) 255))
   (##u8vector-set! bytes (fx+ offset 3) (fxarithmetic-shift-right value 24)))
 
-(def (put-pair! bytes offset first second)
+(def (put-pair! (bytes : :u8vector) (offset : :fixnum) (first : :fixnum) (second : :fixnum))
   (put-word! bytes offset first)
   (put-word! bytes (fx+ offset 4) second))
 
-(def (put-syntax-row! bytes offset kind parent start end subtree-end)
+(def (put-syntax-row! (bytes : :u8vector) (offset : :fixnum) (kind : :fixnum) (parent : :fixnum)
+                      (start : :fixnum) (end : :fixnum) (subtree-end : :fixnum))
   (put-pair! bytes offset kind parent)
   (put-pair! bytes (fx+ offset 8) start end)
   (put-word! bytes (fx+ offset 16) subtree-end))
@@ -100,7 +101,7 @@
 (def projection-offset 75)
 (def document-header-width (+ projection-offset 71 8))
 
-(def (org-fold-product product (source #f) (todo-profile #f))
+(def (org-fold-product (product : :vector) (source :? :u8vector := #f) (todo-profile :? :list := #f))
   (def navigation (vector-ref product 1))
   (def elements (vector-ref product 2))
   (def syntax-words (u32vector-length navigation))

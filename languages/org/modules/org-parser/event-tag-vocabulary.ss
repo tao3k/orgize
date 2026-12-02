@@ -8,12 +8,12 @@
 (def tag-next `(line-step ,tag-index))
 (def tag-start '(state-offset tag-start))
 
-(def (tag-flush-name (reset? #t))
+(def (tag-flush-name (reset? : :boolean := #t))
   `((if (uint-equal? (state tag-mode) (uint 1))
         ((token TagName ,tag-start ,tag-index)) ())
     ,@(if reset? '((set-uint tag-mode (uint 0))) '())))
 
-(def (tag-punctuation kind)
+(def (tag-punctuation (kind : :symbol))
   `(,@(tag-flush-name)
     (token ,kind ,tag-index ,tag-next)))
 

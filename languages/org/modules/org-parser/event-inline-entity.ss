@@ -14,7 +14,7 @@
        (string->list
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789")))
 
-(def (entity-space-choices count)
+(def (entity-space-choices (count : :fixnum))
   (let* ((spaces-start (source-pattern-end link-index "\\_"))
          (limit (source-pattern-end spaces-start (make-string count #\space)))
          (space-index '(line-index entity-space-byte-index)))
@@ -49,7 +49,7 @@
     (set-uint inline-cursor
               (offset (state-offset inline-entity-post-end)))))
 
-(def (entity-finish-forms (reset-mode? #t))
+(def (entity-finish-forms (reset-mode? : :boolean := #t))
   `((if (line-bytes-in-set? (state-offset inline-entity-name-start)
                             (state-offset inline-entity-name-end)
                             ,org-entity-names)

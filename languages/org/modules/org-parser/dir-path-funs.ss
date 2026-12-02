@@ -3,7 +3,7 @@
 (import "text-funs.ss")
 (export org-dir-command-plan org-dir-environment-plan)
 
-(def (command-end text start)
+(def (command-end (text : :string) (start : :fixnum))
   (and (org-prefix-at? text "$(" start)
        (let ((end (string-length text)))
          (let loop ((index (+ start 2)) (depth 1) (single? #f) (double? #f) (escaped? #f))
@@ -19,7 +19,7 @@
                    ((char=? ch #\)) (if (= depth 1) (+ index 1) (loop (+ index 1) (- depth 1) #f #f #f)))
                    (else (loop (+ index 1) depth #f #f #f)))))))))
 
-(def (environment-end text start)
+(def (environment-end (text : :string) (start : :fixnum))
   (and (org-prefix-at? text "$" start)
        (let ((from (+ start 1)) (end (string-length text)))
          (if (org-prefix-at? text "{" from)
@@ -31,7 +31,7 @@
                             (memv ch '(#\_ #\- #\.)))))
                (loop (+ index 1)) (and (> index from) index)))))))
 
-(def (marker-plan source command?)
+(def (marker-plan (source : :string) (command? : :boolean))
   (let* ((text source) (end (string-length text)))
     (let loop ((index 0) (literal 0) (rows '()))
       (if (= index end)
@@ -46,5 +46,5 @@
               (loop stop stop (cons (list (if command? "command" "environment") value original) before)))
             (loop (+ index 1) literal rows)))))))
 
-(def (org-dir-command-plan text) (marker-plan text #t))
-(def (org-dir-environment-plan text) (marker-plan text #f))
+(def (org-dir-command-plan (text : :string)) (marker-plan text #t))
+(def (org-dir-environment-plan (text : :string)) (marker-plan text #f))

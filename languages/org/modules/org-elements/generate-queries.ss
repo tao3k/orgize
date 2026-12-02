@@ -7,5 +7,5 @@
 
 (export main)
 
-(def (main output-path)
+(def (main (output-path : :string))
   (generate-org-element-query-rust-module output-path org-element-queries))

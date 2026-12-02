@@ -7,5 +7,5 @@
 
 (export main)
 
-(def (main output-path)
+(def (main (output-path : :string))
   (generate-language-catalog output-path org-mode-language-grammar))

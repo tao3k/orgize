@@ -27,7 +27,7 @@
 (export org-contract-rust-syntax org-contract-rust-source
         generate-org-contract-rust-module)
 
-(def (optional-string value)
+(def (optional-string (value :? :string))
   (if value (rust-some (rust-string value)) (rust-none)))
 
 (def (relation-value relation)
@@ -124,14 +124,15 @@
                                   (cons (org-contract-definition-id definition)
                                         seen)))))))
     (error "Org Contract AOT requires distinct admitted POO definitions"))
-  (rust-static CONTRACTS ContractPack
-    (rust-struct ContractPack
-      (rules (rust-array (map contract-value definitions))))))
+  (using ((definitions :- :list))
+    (rust-static CONTRACTS ContractPack
+      (rust-struct ContractPack
+        (rules (rust-array (map contract-value definitions)))))))
 
 (def (org-contract-rust-source definitions)
   (rust-render (org-contract-rust-syntax definitions)))
 
-(def (generate-org-contract-rust-module output-path definitions)
+(def (generate-org-contract-rust-module (output-path : :string) definitions)
   (let (source (org-contract-rust-source definitions))
     (call-with-output-file output-path
       (lambda (port) (display source port)))))

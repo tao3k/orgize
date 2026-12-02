@@ -71,7 +71,7 @@
 (define-org-tape-catalog org-expectation-language-grammar
   expectation-event-tape-header expectation-event-kind-indices expectation-event-terminals)
 
-(def (put-unsigned! bytes offset width value)
+(def (put-unsigned! (bytes : :u8vector) (offset : :fixnum) width value)
   (def limit
     (case width
       ((2) #x10000)
@@ -85,13 +85,13 @@
   (u8vector-uint-set! bytes offset value little width))
 
 ;; Linear flattening with core folds; no optional SRFI runtime dependency.
-(def (append-map project rows)
+(def (append-map (project : :procedure) (rows : :list))
   (reverse (foldl (lambda (row out) (foldl cons out (project row))) '() rows)))
 
-(def (org-events->tape events)
+(def (org-events->tape (events : :list))
   (events->tape events org-event-tape-header org-event-kind-indices))
 
-(def (events->tape events header indices)
+(def (events->tape (events : :list) (header : :u8vector) (indices :~ hash-table?))
   (let* ((header-size (u8vector-length header))
          (size (foldl (lambda (event total)
                         (+ total (case (car event)
@@ -121,10 +121,12 @@
 ;; Operation 5: OPR2 + Fold wall ns + document product wall ns
 ;; + Fold thread CPU ns + product thread CPU ns + ODV1.
 ;; Its clock calls and envelope never execute for ordinary requests.
-(def (document-product source overrides (todo-profile #f))
+(def (document-product (source : :u8vector) (overrides : :list) (todo-profile : :t := #f))
   (org-fold-product (parse-org-compiled-product source overrides) source todo-profile))
 
-(def (profile-org-tape source overrides monotonic-ns thread-cpu-ns (todo-profile #f))
+(def (profile-org-tape (source : :u8vector) (overrides : :list)
+                       (monotonic-ns : :procedure) (thread-cpu-ns : :procedure)
+                       (todo-profile : :t := #f))
   (let* ((begin (monotonic-ns))
          (cpu-begin (thread-cpu-ns))
          (product (parse-org-compiled-product source overrides))
@@ -145,13 +147,13 @@
       (u8vector-copy! bytes 36 tape)
       bytes)))
 
-(def (read-unsigned bytes offset width)
+(def (read-unsigned (bytes : :u8vector) (offset : :fixnum) (width : :fixnum))
   (u8vector-uint-ref bytes offset little width))
 
 ;; Ledger shares one TODO configuration across all document frames.
-(def (read-ledger-profile request)
+(def (read-ledger-profile (request : :u8vector))
   (let (limit (u8vector-length request))
-    (def (words offset)
+    (def (words (offset : :fixnum))
       (unless (<= (+ offset 4) limit) (error "truncated Ledger TODO profile"))
       (let (count (read-unsigned request offset 4))
         (let loop ((left count) (offset (+ offset 4)) (words '()))
@@ -167,8 +169,9 @@
 ;; One admitted owner request, at most 64 documents / 64KiB source. The
 ;; lifecycle feature still chooses the owner; this pure loop adds no scheduler.
 ;; Each row retains its own ODV1/OPR2 identity, result and source-relative offsets.
-(def (org-batch-request->tape request level policy profile?
-                                  ledger? (monotonic-ns #f) (thread-cpu-ns #f))
+(def (org-batch-request->tape (request : :u8vector) level policy profile?
+                              ledger? (monotonic-ns :? :procedure := #f)
+                              (thread-cpu-ns :? :procedure := #f))
   (def end (u8vector-length request))
   (unless (and (>= end 16) (> level 0) (memv policy '(0 1 2)))
     (error "invalid native Org batch header"))
@@ -227,7 +230,8 @@
 ;; Process CPU/VM GC snapshots bracket a slightly wider interval and allocate.
 ;; They include other process/VM work; overlapping intervals are not additive
 ;; exclusive costs. No collection is forced here.
-(def (profile-org-batch request level policy ledger? monotonic-ns thread-cpu-ns)
+(def (profile-org-batch (request : :u8vector) level policy ledger?
+                        (monotonic-ns : :procedure) (thread-cpu-ns : :procedure))
   (let* ((stats-begin (runtime-statistics-snapshot))
          (begin (monotonic-ns))
          (cpu-begin (thread-cpu-ns))
@@ -250,49 +254,51 @@
       (u8vector-copy! bytes 52 tape)
       bytes)))
 
-(def (org-request->tape request (monotonic-ns #f) (thread-cpu-ns #f))
+(def (org-request->tape request (monotonic-ns :? :procedure := #f)
+                        (thread-cpu-ns :? :procedure := #f))
   (unless (and (u8vector? request) (>= (u8vector-length request) 14)
                (equal? (subu8vector request 0 4) (u8vector 79 78 82 49)))
     (error "truncated Org native request"))
-  (let ((level (let loop ((index 7) (value 0))
-                 (if (< index 0) value
-                   (loop (- index 1) (+ (* value 256) (u8vector-ref request (+ 5 index)))))))
-        (policy (u8vector-ref request 13)))
-    (cond
-     ((<= 8 (u8vector-ref request 4) 24)
-      (unless (and (= level 0) (= policy 0))
-        (error "invalid macro request options"))
-      (if (memv (u8vector-ref request 4) '(8 9 15))
-        (macro-request->tape request) (semantic-request->tape request)))
-     ((memv (u8vector-ref request 4) '(6 7 27 28))
-      ;; 27/28 project Ledger source spans through the same batch contract.
-      (let* ((operation (u8vector-ref request 4))
-             (ledger? (memv operation '(27 28))))
-        (if (memv operation '(7 28))
-          (profile-org-batch request level policy ledger? monotonic-ns thread-cpu-ns)
-          (org-batch-request->tape request level policy #f ledger?))))
-     (else
-      (case (u8vector-ref request 4)
-        ((0 5)
-         (let ((source (subu8vector request 14 (u8vector-length request)))
-               (overrides (native-parameter-overrides level policy)))
-           (if (= (u8vector-ref request 4) 5)
-             (profile-org-tape source overrides monotonic-ns thread-cpu-ns)
-             (document-product source overrides))))
-        ((1 2 3 4)
-         (unless (and (= level 0) (= policy 0))
-           (error "invalid expression request options"))
-         (let (source (utf8->string request 14 (u8vector-length request)))
-           (case (u8vector-ref request 4)
-             ((1) (expression->tape source))
-             ((2) (expression-values->tape source))
-             ((3) (expectation-values->tape source))
-             ((4) (contract-values->tape source)))))
-        (else (error "unknown native parser operation")))))))
+  (using ((request :- :u8vector))
+    (let ((level (let loop ((index 7) (value 0))
+                   (if (< index 0) value
+                     (loop (- index 1) (+ (* value 256) (u8vector-ref request (+ 5 index)))))))
+          (policy (u8vector-ref request 13)))
+      (cond
+       ((<= 8 (u8vector-ref request 4) 24)
+        (unless (and (= level 0) (= policy 0))
+          (error "invalid macro request options"))
+        (if (memv (u8vector-ref request 4) '(8 9 15))
+          (macro-request->tape request) (semantic-request->tape request)))
+       ((memv (u8vector-ref request 4) '(6 7 27 28))
+        ;; 27/28 project Ledger source spans through the same batch contract.
+        (let* ((operation (u8vector-ref request 4))
+               (ledger? (memv operation '(27 28))))
+          (if (memv operation '(7 28))
+            (profile-org-batch request level policy ledger? monotonic-ns thread-cpu-ns)
+            (org-batch-request->tape request level policy #f ledger?))))
+       (else
+        (case (u8vector-ref request 4)
+          ((0 5)
+           (let ((source (subu8vector request 14 (u8vector-length request)))
+                 (overrides (native-parameter-overrides level policy)))
+             (if (= (u8vector-ref request 4) 5)
+               (profile-org-tape source overrides monotonic-ns thread-cpu-ns)
+               (document-product source overrides))))
+          ((1 2 3 4)
+           (unless (and (= level 0) (= policy 0))
+             (error "invalid expression request options"))
+           (let (source (utf8->string request 14 (u8vector-length request)))
+             (case (u8vector-ref request 4)
+               ((1) (expression->tape source))
+               ((2) (expression-values->tape source))
+               ((3) (expectation-values->tape source))
+               ((4) (contract-values->tape source)))))
+          (else (error "unknown native parser operation"))))))))
 
 ;; Operations 8/9 carry counted UTF-8 fields, not JSON or source expressions.
 ;; Admit every length and trailing byte before invoking semantic operations.
-(def (macro-request-fields request)
+(def (macro-request-fields (request : :u8vector))
   (let (end (u8vector-length request))
     (unless (>= end 18) (error "truncated native macro field count"))
     (let (count (read-unsigned request 14 4))
@@ -309,7 +315,7 @@
               (unless (<= next end) (error "truncated native macro UTF-8"))
               (loop (+ index 1) next (cons (utf8->string request start next) rows)))))))))
 
-(def (macro-request->tape request)
+(def (macro-request->tape (request : :u8vector))
   (let* ((fields (macro-request-fields request))
          (value
           (case (u8vector-ref request 4)
@@ -326,7 +332,7 @@
 
 ;; Counted fields share the existing identity-bound value tape, never JSON.
 ;; Semantic owners emit private string rows; the adapter only frames them.
-(def (semantic-request->tape request)
+(def (semantic-request->tape (request : :u8vector))
   (when (and (= (u8vector-ref request 4) 24)
              (> (u8vector-length request) (+ 65536 14)))
     (error "document metadata packet exceeds native byte budget"))
@@ -378,7 +384,7 @@
        org-event-tape-header))))
 
 ;; Only project canonical CST events; the grammar owns token identities.
-(def (expression->tape source)
+(def (expression->tape (source : :string))
   (let (artifact (parse-org-contract-expression source))
     (unless (parse-artifact-success? artifact)
       (error "invalid Org expression syntax"))
@@ -402,7 +408,7 @@
 
 ;; Escape semantics belong beside the canonical grammar, not to its Rust
 ;; consumers. The lexer already admitted a complete quoted token.
-(def (expression-string-value raw)
+(def (expression-string-value (raw : :string))
   (let ((end (- (string-length raw) 1)))
     (let loop ((index 1) (chars '()))
       (if (= index end) (list->string (reverse chars))
@@ -415,7 +421,7 @@
               (loop (+ index 2) (cons value chars)))
             (loop (+ index 1) (cons ch chars))))))))
 
-(def (values->tape rows header)
+(def (values->tape (rows : :list) (header : :u8vector))
   (let* ((header-size (u8vector-length header))
          (size (foldl (lambda (row total)
                         (+ total (if (cdr row) (+ 9 (u8vector-length (cdr row))) 1)))
@@ -435,9 +441,9 @@
             (write (cdr remaining) (+ offset 1))))))
     bytes))
 
-(def (expression-values->tape source)
+(def (expression-values->tape (source : :string))
   (values->tape (expression-value-rows source) expression-event-tape-header))
-(def (expression-value-rows source)
+(def (expression-value-rows (source : :string))
   (let (artifact (parse-org-contract-expression source))
     (unless (parse-artifact-success? artifact)
       (error "invalid Org expression syntax"))
@@ -457,9 +463,9 @@
                       (else #f))))
           (loop (cdr rest) (if row (cons row rows) rows)))))))
 
-(def (expectation-values->tape source)
+(def (expectation-values->tape (source : :string))
   (values->tape (expectation-value-rows source) expectation-event-tape-header))
-(def (expectation-value-rows source)
+(def (expectation-value-rows (source : :string))
   (let (artifact (parse-org-expectation source))
     (unless (parse-artifact-success? artifact)
       (error "invalid Org expectation syntax"))
@@ -482,16 +488,16 @@
                 (if (and row (eq? (token-event-token-kind event) 'not))
                   (event-end event) not-end)))))))
 
-(def (contract-values->tape source)
+(def (contract-values->tape (source : :string))
   (values->tape (contract-value-rows source) expression-event-tape-header))
-(def (contract-value-rows source)
+(def (contract-value-rows (source : :string))
   (let (artifact (parse-org-contract-expression source))
     (unless (parse-artifact-success? artifact)
       (error "invalid Org contract syntax"))
     (contract-events->rows (parse-artifact-events artifact) expression-string-value)))
 
 ;; Bounded framing only: each packet calls the existing document semantic owner.
-(def (document-metadata-packets fields)
+(def (document-metadata-packets (fields : :list))
   (let (count (and (pair? fields) (string->number (car fields))))
     (unless (and (exact-integer? count) (<= 1 count 64))
       (error "invalid document metadata packet count"))

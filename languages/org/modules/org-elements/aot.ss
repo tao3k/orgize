@@ -59,29 +59,32 @@
       (relation (relation-value (org-element-query-relation query)))
       (target_scope (rust-identifier (if (eq? target 'scope) "true" "false"))))))
 
-(def (distinct-queries? queries)
-  (let loop ((remaining queries) (seen '()))
-    (or (null? remaining)
-        (let (query (car remaining))
-          (and (org-named-element-query? query)
-               (not (member (org-named-element-query-id query) seen))
-               (loop (cdr remaining)
-                     (cons (org-named-element-query-id query) seen)))))))
+(def (distinct-queries? queries) => :boolean
+  (if (and (list? queries)
+           (let loop ((remaining queries) (seen '()))
+             (or (null? remaining)
+                 (let (query (car remaining))
+                   (and (org-named-element-query? query)
+                        (not (member (org-named-element-query-id query) seen))
+                        (loop (cdr remaining)
+                              (cons (org-named-element-query-id query) seen)))))))
+    #t #f))
 
 (def (org-element-query-rust-syntax queries)
   (unless (and (pair? queries) (distinct-queries? queries))
     (error "query AOT requires distinct admitted named queries" queries))
-  (rust-static QUERIES OrgElementQueryPack
-    (rust-struct OrgElementQueryPack
-      (graph_digest
-       (rust-string (graph-projection-digest
-                     org-mode-language-grammar org-graph-projection)))
-      (rules (rust-array (map query-value queries))))))
+  (using ((queries :- :list))
+    (rust-static QUERIES OrgElementQueryPack
+      (rust-struct OrgElementQueryPack
+        (graph_digest
+         (rust-string (graph-projection-digest
+                       org-mode-language-grammar org-graph-projection)))
+        (rules (rust-array (map query-value queries)))))))
 
 (def (org-element-query-rust-source queries)
   (rust-render (org-element-query-rust-syntax queries)))
 
-(def (generate-org-element-query-rust-module output-path queries)
+(def (generate-org-element-query-rust-module (output-path : :string) queries)
   (call-with-output-file output-path
     (lambda (port)
       (write-string (org-element-query-rust-source queries) port))))

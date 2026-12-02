@@ -79,5 +79,5 @@
 (def OrgEditScopeContract
   (.cc OrgEditScope identity: 'org-edit/scope))
 
-(def (org-edit-op? v) (element? OrgEditOp v))
-(def (org-section-spec? v) (element? OrgSectionSpec v))
+(def (org-edit-op? v) => :boolean (if (element? OrgEditOp v) #t #f))
+(def (org-section-spec? v) => :boolean (if (element? OrgSectionSpec v) #t #f))

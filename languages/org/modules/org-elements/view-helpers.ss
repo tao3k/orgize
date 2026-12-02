@@ -28,7 +28,7 @@
         org-headline-checklist-stats
         org-graph-checklist-stats)
 
-(def (org-source-slice source-or-bytes start end)
+(def (org-source-slice source-or-bytes (start : :fixnum) (end : :fixnum))
   (let ((bytes (if (u8vector? source-or-bytes)
                  source-or-bytes
                  (string->utf8 source-or-bytes))))
@@ -48,7 +48,7 @@
       lvl
       1)))
 
-(def (org-headline-property ctx record key)
+(def (org-headline-property ctx record (key : :string))
   (let ((val (org-element-property ctx record (string-append "property:" key))))
     (and (string? val)
          (> (string-length (string-trim val)) 0)
@@ -61,13 +61,13 @@
      ((vector? raw) (vector->list raw))
      (else '()))))
 
-(def (org-headline-has-tag? ctx record tag)
-  (and (string? tag)
-       (find (lambda (t) (and (string? t) (string-ci=? t tag)))
-             (org-headline-tags ctx record))
-       #t))
+(def (org-headline-has-tag? ctx record tag) => :boolean
+  (if (and (string? tag)
+           (find (lambda (t) (and (string? t) (string-ci=? t tag)))
+                 (org-headline-tags ctx record)))
+    #t #f))
 
-(def (org-headline-todo-state ctx record)
+(def (org-headline-todo-state ctx record) => :symbol
   (let ((kw (org-element-property ctx record "todo-keyword"))
         (tt (org-element-property ctx record "todo-type")))
     (cond
@@ -123,7 +123,7 @@
                    (equal? (.ref r 'parent) hid)))
             (org-graph-records-ordered graph))))
 
-(def (org-checkbox-state raw)
+(def (org-checkbox-state raw) => :symbol
   (cond
    ((or (not raw) (equal? raw "")) 'none)
    ((or (equal? raw "X") (equal? raw "x") (equal? raw "[X]")
@@ -136,7 +136,7 @@
     'unchecked)
    (else 'other)))
 
-(def (org-element-enclosing-headline record by-id)
+(def (org-element-enclosing-headline record (by-id :~ hash-table?))
   (let loop ((pid (.ref record 'parent)))
     (and pid
          (let ((p (hash-get by-id pid)))

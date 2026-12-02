@@ -5,7 +5,7 @@
 (export org-publishing-keyword org-publishing-keywords)
 
 ;; One runtime admission for the document, not one crossing per keyword.
-(def (org-publishing-keywords fields)
+(def (org-publishing-keywords (fields : :list))
   (let loop ((fields fields) (index 0) (rows '()))
     (if (null? fields) (reverse rows)
       (let (projected (org-publishing-keyword (car fields) (cadr fields)))
@@ -13,12 +13,12 @@
               (foldl (lambda (row rows) (cons (cons (number->string index) row) rows))
                      rows projected))))))
 
-(def (option-kind key)
+(def (option-kind (key : :string)) => :string
   (if (member key '("H" "num" "-" "e" "todo" "tags" "<" "author" "creator"
                    "date" "email" "title" "d" "p" "pri" "broken-links"))
     key "other"))
 
-(def (org-publishing-keyword key raw)
+(def (org-publishing-keyword (key : :string) (raw : :string))
   (let ((key (org-ascii-lower key)) (text (org-trim raw)))
     (cond
       ((string=? key "export_file_name") (list (list "export-file-name" text)))

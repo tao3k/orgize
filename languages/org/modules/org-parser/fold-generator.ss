@@ -44,7 +44,7 @@
               (let (select? (and ledger? (> (cdr ledger?) 0) ledger-element?))
                 (make-fold-graph source digest rules (not select?) select?))))))))))
 
-(def (main output (profile "static"))
+(def (main (output : :string) (profile : :t := "static"))
   (unless (member profile '("static" "dynamic"))
     (error "unknown Org fold build profile" profile))
   (create-directory* output)

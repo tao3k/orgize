@@ -2,12 +2,14 @@
 ;;; Private pure Unicode text operations shared by native semantic owners.
 (export org-space? org-trim org-prefix-at? org-find org-physical-lines)
 
-(def (org-space? ch)
-  (let (n (char->integer ch))
-    (or (<= 9 n 13) (memv n '(32 133 160 5760 8232 8233 8239 8287 12288))
-        (<= 8192 n 8202))))
+(def (org-space? ch) => :boolean
+  (if (and (char? ch)
+           (let (n (char->integer ch))
+             (or (<= 9 n 13) (memv n '(32 133 160 5760 8232 8233 8239 8287 12288))
+                 (<= 8192 n 8202))))
+    #t #f))
 
-(def (org-trim text)
+(def (org-trim (text : :string))
   (let ((end (string-length text)))
     (let left ((start 0))
       (if (and (< start end) (org-space? (string-ref text start)))
@@ -16,26 +18,27 @@
           (if (and (> until start) (org-space? (string-ref text (- until 1))))
             (right (- until 1)) (substring text start until)))))))
 
-(def (org-prefix-at? text pattern start)
+(def (org-prefix-at? (text : :string) (pattern : :string) (start : :fixnum)) => :boolean
   (let ((size (string-length pattern)) (end (string-length text)))
-    (and (<= (+ start size) end)
-         (let loop ((index 0))
-           (or (= index size)
-               (and (char=? (string-ref text (+ start index)) (string-ref pattern index))
-                    (loop (+ index 1))))))))
+    (if (and (<= (+ start size) end)
+             (let loop ((index 0))
+               (or (= index size)
+                   (and (char=? (string-ref text (+ start index)) (string-ref pattern index))
+                        (loop (+ index 1))))))
+      #t #f)))
 
-(def (org-find text pattern (start 0))
+(def (org-find (text : :string) (pattern : :string) (start : :fixnum := 0))
   (let ((end (- (string-length text) (string-length pattern))))
     (let loop ((index start))
       (and (<= index end)
            (if (org-prefix-at? text pattern index) index (loop (+ index 1)))))))
 
-(def (utf8-width ch)
+(def (utf8-width (ch : :char)) => :fixnum
   (let (n (char->integer ch))
     (cond ((< n 128) 1) ((< n 2048) 2) ((< n 65536) 3) (else 4))))
 
 ;; No trailing phantom line. Offsets exclude terminators and count UTF-8 bytes.
-(def (org-physical-lines text)
+(def (org-physical-lines (text : :string))
   (let (end (string-length text))
     (let loop ((index 0) (start 0) (byte-index 0) (byte-start 0) (rows '()))
       (if (= index end)

@@ -40,7 +40,7 @@
                        ,latex-look-index ,latex-look-next
                        ,latex-single-border-invalid))))) ())))
 
-(def (latex-complete-forms closing)
+(def (latex-complete-forms (closing : :string))
   (let (after (source-pattern-end link-index closing))
     `((token TextLine (state-offset inline-cursor)
              (state-offset inline-latex-open-at))

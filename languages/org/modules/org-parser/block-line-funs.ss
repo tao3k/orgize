@@ -5,7 +5,7 @@
 
 ;; Private counted projection: each five-field input has a header even when
 ;; its body has no lines. The caller bounds batch size, never line semantics.
-(def (org-block-document-plan fields)
+(def (org-block-document-plan (fields : :list))
   (unless (= (modulo (length fields) 5) 0)
     (error "invalid native block plan field count"))
   (let loop ((rest fields) (out '()))
@@ -22,20 +22,22 @@
                        (cons (list "block" (number->string (length rows))) out)
                        rows)))))))
 
-(def (label-parts pattern)
+(def (label-parts (pattern : :string))
   (let (marker (org-find pattern "%s"))
     (if marker (cons (substring pattern 0 marker) (substring pattern (+ marker 2) (string-length pattern)))
       (cons "(ref:" ")"))))
 
-(def (reference-name? name)
-  (and (> (string-length name) 0)
-       (andmap (lambda (ch)
-                 (or (char<=? #\a ch #\z) (char<=? #\A ch #\Z)
-                     (char<=? #\0 ch #\9) (memv ch '(#\- #\_ #\:))))
-               (string->list name))))
+(def (reference-name? name) => :boolean
+  (if (and (string? name)
+           (> (string-length name) 0)
+           (andmap (lambda (ch)
+                     (or (char<=? #\a ch #\z) (char<=? #\A ch #\Z)
+                         (char<=? #\0 ch #\9) (memv ch '(#\- #\_ #\:))))
+                   (string->list name)))
+    #t #f))
 
 ;; Private match: start/end, whitespace-removal start, name and raw label.
-(def (line-reference text label)
+(def (line-reference (text : :string) (label : :pair))
   (let ((prefix (car label)) (suffix (cdr label)) (end (string-length text)))
     (let search ((cursor 0))
       (let (start (org-find text prefix cursor))
@@ -56,12 +58,12 @@
                  (let (next (+ start (max 1 (string-length prefix))))
                    (and (<= next end) (search next))))))))))
 
-(def (without-reference text reference)
+(def (without-reference (text : :string) (reference :? :list))
   (if reference
     (string-append (substring text 0 (list-ref reference 2))
                    (substring text (cadr reference) (string-length text))) text))
 
-(def (expand-leading-tabs text width)
+(def (expand-leading-tabs (text : :string) (width : :fixnum))
   (let (end (string-length text))
     (let loop ((index 0) (chunks '()))
       (if (and (< index end) (org-space? (string-ref text index)))
@@ -69,14 +71,15 @@
           (loop (+ index 1) (cons (if (char=? ch #\tab) (make-string width #\space) (string ch)) chunks)))
         (string-join (reverse (cons (substring text index end) chunks)) "")))))
 
-(def (leading-spaces text)
+(def (leading-spaces (text : :string))
   (let (end (string-length text))
     (let loop ((index 0))
       (if (and (< index end) (char=? (string-ref text index) #\space)) (loop (+ index 1)) index))))
 
 ;; One request per block, not per line. Source offsets and derived values share
 ;; a single physical-line owner; normalization includes blank lines unchanged.
-(def (org-block-line-facts value source pattern width preserve?)
+(def (org-block-line-facts (value : :string) (source : :string) (pattern : :string)
+                           (width : :fixnum) (preserve? : :boolean))
   (let* ((label (label-parts pattern))
          (source-lines (list->vector (org-physical-lines source)))
          (value-lines (org-physical-lines value))
@@ -101,7 +104,7 @@
                        (if reference (list-ref reference 3) "") (if reference (list-ref reference 4) ""))
                  rows)))))))
 
-(def (org-dynamic-content-facts text)
+(def (org-dynamic-content-facts (text : :string))
   (let* ((lines (org-physical-lines text)) (body (if (null? lines) '() (cdr lines))))
     (list (number->string (length body))
           (if (ormap (lambda (line) (not (string=? (org-trim (car line)) ""))) body) "true" "false"))))

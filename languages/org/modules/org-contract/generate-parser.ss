@@ -4,5 +4,5 @@
         (only-in "grammar.ss" org-contract-language-grammar))
 (export main)
 
-(def (main output-path)
+(def (main (output-path : :string))
   (generate-language-catalog output-path org-contract-language-grammar))

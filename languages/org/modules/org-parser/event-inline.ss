@@ -81,7 +81,7 @@
        (line-bytes-any-in? ,inline-next (line-step ,inline-next)
                            ,inline-close-boundary-bytes)))
 
-(def (markup-events node)
+(def (markup-events (node : :symbol))
   `((token TextLine (state-offset inline-cursor)
            (state-offset inline-markup-open-at))
     (start-node ,node)
@@ -126,7 +126,7 @@
                      '() inline-markup-rules)
              ())))))
 
-(def (target-events node close)
+(def (target-events (node : :symbol) (close : :string))
   (let (close-end (source-pattern-end link-index close))
     `((token TextLine (state-offset inline-cursor)
              (state-offset inline-target-open-at))
@@ -294,7 +294,7 @@
     (set-uint inline-export-backend-count (uint 0))
     (set-uint inline-markup-kind (uint 0))))
 
-(def (footnote-reference-events inline?)
+(def (footnote-reference-events (inline? : :boolean))
   (let (close-end inline-next)
     `((token TextLine (state-offset inline-cursor)
              (state-offset inline-footnote-open-at))
@@ -382,7 +382,7 @@
     (set-bool inline-footnote-complex (bool #f))
     (set-uint inline-markup-kind (uint 0))))
 
-(def (inline-code-open-forms kind marker)
+(def (inline-code-open-forms (kind : :fixnum) (marker : :string))
   `((set-uint inline-code-kind (uint ,kind))
     (set-uint inline-code-mode (uint 1))
     (set-uint inline-code-open-at (offset ,link-index))
@@ -467,7 +467,7 @@
     (set-uint inline-cursor (offset ,inline-next))
     (set-uint inline-code-mode (uint 0))))
 
-(def (inline-code-name-kind-scan-forms opener invalid-bytes)
+(def (inline-code-name-kind-scan-forms (opener : :fixnum) (invalid-bytes : :list))
   `((if (and (offset-less? (state-offset inline-code-name-start)
                            ,link-index)
              (line-byte-equal? ,link-index 91))
@@ -504,7 +504,7 @@
                    (set-uint inline-code-mode (uint 3)))))
              ())))))
 
-(def (inline-code-body-step opening closing terminal)
+(def (inline-code-body-step (opening : :fixnum) (closing : :fixnum) (terminal : :list))
   `((if (line-byte-equal? ,link-index ,opening)
         ((set-uint inline-code-opens
                    (uint-add (state inline-code-opens) (uint 1))))
@@ -565,7 +565,7 @@
                                  ((set-uint inline-code-mode (uint 0)))))
                             ,(inline-code-second-scan-forms))))))))))))
 
-(def (entity-or-ordinary-free-forms nested-description? allow-citation?)
+(def (entity-or-ordinary-free-forms (nested-description? : :boolean) (allow-citation? : :boolean))
   `((if (or ,(source-pattern-at? link-index "\\(")
             ,(source-pattern-at? link-index "\\["))
         ,(latex-open-forms)
@@ -584,7 +584,7 @@
         ((if (uint-equal? (state inline-entity-mode) (uint 0))
              ,(inline-ordinary-free-scan-forms nested-description? allow-citation?) ())))))))
 
-(def (macro-events arguments?)
+(def (macro-events (arguments? : :boolean))
   (let ((close-end (if arguments?
                      (source-pattern-end link-index ")}}}")
                      (source-pattern-end link-index "}}}"))))
@@ -649,7 +649,7 @@
          (set-uint inline-macro-name-end
                    (offset ,(source-pattern-end link-index "{{{")))) ())))
 
-(def (inline-bracket-open-forms nested-description? allow-citation?)
+(def (inline-bracket-open-forms (nested-description? : :boolean) (allow-citation? : :boolean))
   (let* ((link-or-cookie
           `((if ,(source-pattern-at? link-index link-open)
                 ,(if nested-description? '() (link-scan-forms))
@@ -673,7 +673,7 @@
           ,(timestamp-open-forms)
           ,citation-or-fallback))))
 
-(def (inline-ordinary-free-scan-forms nested-description? allow-citation?)
+(def (inline-ordinary-free-scan-forms (nested-description? : :boolean) (allow-citation? : :boolean))
   (source-priority-forms
    `((and (state inline-code-left-boundary)
           (line-byte-equal? ,link-index 115)
@@ -695,7 +695,7 @@
          (latex-open-forms))
    (markup-scan-forms)))
 
-(def (inline-free-scan-forms nested-description? allow-citation?)
+(def (inline-free-scan-forms (nested-description? : :boolean) (allow-citation? : :boolean))
   (let* ((ordinary-free
           `((if (line-byte-equal? ,link-index 92)
                 ,(entity-or-ordinary-free-forms nested-description? allow-citation?)
@@ -716,7 +716,7 @@
              ,(url-link-open-forms) ())
         (if (uint-positive? (state inline-url-kind)) () ,ordinary)))))
 
-(def (inline-ordinary-non-code-scan-forms nested-description? allow-citation?)
+(def (inline-ordinary-non-code-scan-forms (nested-description? : :boolean) (allow-citation? : :boolean))
   (let (ordinary
         (source-priority-forms
          `((uint-positive? (state inline-timestamp-mode))
@@ -744,7 +744,7 @@
        '((uint-positive? (state inline-url-kind)))
        (list (url-link-scan-forms)) ordinary))))
 
-(def (inline-non-code-scan-forms nested-description? allow-citation?)
+(def (inline-non-code-scan-forms (nested-description? : :boolean) (allow-citation? : :boolean))
   (source-priority-forms
    (append (if nested-description? '()
                '((uint-positive? (state inline-cloze-mode))))
@@ -756,7 +756,7 @@
            (if allow-citation? (list (citation-scan-forms)) '()))
    (inline-ordinary-non-code-scan-forms nested-description? allow-citation?)))
 
-(def (inline-scan-forms nested-description? allow-citation?)
+(def (inline-scan-forms (nested-description? : :boolean) (allow-citation? : :boolean))
   `((if (and (uint-positive? (state inline-citation-mode))
              (line-bytes-any-in? ,link-index ,inline-next (10 13)))
         ((set-uint inline-citation-mode (uint 0))) ())
@@ -789,7 +789,7 @@
     (set-bool inline-previous-present
               (not (line-bytes-any-in? ,link-index ,inline-next (10 13))))))
 
-(def (inline-scan-non-latex-forms nested-description? allow-citation?)
+(def (inline-scan-non-latex-forms (nested-description? : :boolean) (allow-citation? : :boolean))
   `((if (uint-positive? (state inline-script-mode))
         ,(inline-script-scan-forms) ())
     (if (offset-less? ,link-index (state-offset inline-cursor))
@@ -819,7 +819,8 @@
                   ,(inline-non-code-scan-forms nested-description? allow-citation?)))
              ())))))
 
-(def (event-text-line-forms from (nested-description? #f) (allow-citation? #t))
+(def (event-text-line-forms from (nested-description? : :boolean := #f)
+                            (allow-citation? : :boolean := #t))
   `((start-node OrgTextLine)
     (if (uint-positive? (state inline-cloze-mode))
         ((set-uint inline-cloze-mode (uint 0))) ())

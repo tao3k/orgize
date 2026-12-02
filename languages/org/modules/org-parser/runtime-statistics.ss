@@ -22,13 +22,13 @@
 (def (runtime-statistics-snapshot)
   (admit-statistics (##process-statistics)))
 
-(def (counter-delta begin end index)
+(def (counter-delta (begin :~ f64vector?) (end :~ f64vector?) (index : :fixnum))
   (let ((value (- (f64vector-ref end index) (f64vector-ref begin index))))
     (unless (>= value 0)
       (error "native runtime statistics counter regressed" index))
     value))
 
-(def (seconds->ns seconds)
+(def (seconds->ns (seconds : :real))
   (let ((ns (inexact->exact (floor (* seconds 1000000000.)))))
     (unless (<= 0 ns 18446744073709551615)
       (error "native runtime statistics duration overflow"))
@@ -42,7 +42,7 @@
 ;; allocation profiler. Field 7 is deliberately not projected: the native
 ;; qualification observed it regress across GC, so it is not admitted here
 ;; as a monotonic cumulative allocation counter.
-(def (runtime-statistics-delta begin end)
+(def (runtime-statistics-delta begin end) => :vector
   (admit-statistics begin)
   (admit-statistics end)
   (vector

@@ -22,7 +22,7 @@
     (inline-citation-escaped #f)
     (inline-citation-opens 0) (inline-citation-closes 0)))
 
-(def (citation-start-forms mode marker)
+(def (citation-start-forms (mode : :fixnum) (marker : :string))
   `((set-uint inline-citation-mode (uint ,mode))
     (set-uint inline-citation-open-at (offset ,link-index))
     (set-uint inline-citation-scan-start

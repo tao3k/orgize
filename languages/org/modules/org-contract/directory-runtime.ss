@@ -18,9 +18,9 @@
 
 ;; No symlink traversal: a cycle or out-of-root link cannot silently enlarge
 ;; coverage. Hidden directories are not omitted; directory-files supplies all.
-(def (org-files root)
+(def (org-files (root : :string))
   (let ((entries 0))
-    (def (walk path)
+    (def (walk (path : :string))
       (set! entries (+ entries 1))
       (when (> entries 16384) (error "Org Directory scan exceeds 16384 entries"))
       (let (kind (file-info-type (file-info path #f)))
@@ -35,7 +35,7 @@
       (error "Org Directory root is not a directory" root))
     (walk root)))
 
-(def (read-document path)
+(def (read-document (path : :string))
   (when (> (file-info-size (file-info path #f)) 1048576)
     (error "Org document exceeds one MiB" path))
   (let (text (call-with-input-file path read-all-as-string))
@@ -150,7 +150,8 @@
 
 ;; Reuse is conditional on the whole current input inventory and source cut.
 ;; This does not claim an atomic filesystem snapshot or Governance grant.
-(def (org-directory-validation-current? validation profile)
-  (and (.slot? validation 'kind) (eq? (.ref validation 'kind) 'org-directory-validation)
-       (eq? (.ref validation 'profile) profile)
-       (equal? (.ref validation 'source-cut) (identity-cut (snapshot profile)))))
+(def (org-directory-validation-current? validation profile) => :boolean
+  (if (and (.slot? validation 'kind) (eq? (.ref validation 'kind) 'org-directory-validation)
+           (eq? (.ref validation 'profile) profile)
+           (equal? (.ref validation 'source-cut) (identity-cut (snapshot profile))))
+    #t #f))

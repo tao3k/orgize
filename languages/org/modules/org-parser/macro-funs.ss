@@ -3,9 +3,9 @@
 (import (only-in :orgize-fold/parse-org-compiled-inline-events parse-org-compiled-inline-events))
 (export expand-org-macro-template expand-org-property-macros)
 
-(def (string-concatenate chunks) (string-join chunks ""))
+(def (string-concatenate (chunks : :list)) (string-join chunks ""))
 
-(def (expand-org-macro-template template arguments)
+(def (expand-org-macro-template (template : :string) (arguments : :list))
   (let ((end (string-length template)) (indexed (list->vector arguments)))
     (let loop ((index 0) (start 0) (chunks '()) (all #f))
       (if (= index end)
@@ -24,11 +24,11 @@
               (loop (+ index 1) start chunks all)))
           (loop (+ index 1) start chunks all))))))
 
-(def (source-text bytes start end) (utf8->string bytes start end))
+(def (source-text (bytes : :u8vector) (start : :fixnum) (end : :fixnum)) (utf8->string bytes start end))
 
 ;; Consume exactly the native OrgMacro subtree. Argument chunks are already
 ;; cooked by macro-arguments; neither commas nor escapes are reparsed here.
-(def (macro-call bytes events)
+(def (macro-call (bytes : :u8vector) (events : :list))
   (let loop ((rest events) (depth 1) (start #f) (end 0)
              (name "") (arguments '()) (argument #f) (argument-depth #f))
     (let* ((event (car rest)) (tag (car event)))
@@ -52,7 +52,7 @@
                (else (loop (cdr rest) (- depth 1) start end name arguments argument argument-depth))))
         (else (error "invalid native macro event" event))))))
 
-(def (expand-org-property-macros source definitions)
+(def (expand-org-property-macros (source : :string) (definitions : :list))
   (let ((bytes (string->utf8 source)) (templates (make-hash-table)))
     ;; Source order gives later definitions the same explicit override priority.
     (for-each (lambda (definition) (hash-put! templates (car definition) (cdr definition)))

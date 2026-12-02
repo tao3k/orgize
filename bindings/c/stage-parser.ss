@@ -10,7 +10,7 @@
   ;; also needs the private libraries of this exact package provider.
   (def directory (pkg-config "libcrypto" "--variable=libdir"))
   (def options (pkg-config "libcrypto" "--static" "--libs"))
-  (def (manifest-option flag)
+  (def (manifest-option (flag : :string))
     (cond
      ((equal? flag "-pthread") "-lpthread")
      ((and (string-prefix? "-l:lib" flag) (string-suffix? ".a" flag))
@@ -22,7 +22,7 @@
                                       (string-split options #\space))))
     " "))
 
-(def (validate-compiled-tape-interface! output)
+(def (validate-compiled-tape-interface! (output : :string))
   (def interface (path-expand "lib/orgize/bindings/c/event-tape.ssi" output))
   (unless (file-exists? interface)
     (error "compiled event-tape interface is missing" interface))
@@ -36,7 +36,7 @@
            (displayln "COMPILED-INTERFACE-ABI-OK")
            (force-output))))))
 
-(def (main output-dir (profile "static"))
+(def (main (output-dir : :string) (profile : :string := "static"))
   (case (string->symbol profile)
     ((static) (void))
     ((installed) (validate-compiled-tape-interface! (gerbil-path)))
