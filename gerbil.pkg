@@ -1,2 +1,2 @@
 (package: orgize
- depend: ("github.com/tao3k/gerbil-parser@4f260065b2ddbb378aedae08cc070a2ca5da2fe2"))
+ depend: ("github.com/tao3k/gerbil-parser@a329e75630fdce21364ca34136ad8f42f454031b"))
