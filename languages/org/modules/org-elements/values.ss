@@ -31,7 +31,7 @@
         make-org-headline-properties org-headline-property-field
         make-org-source-match-strategy)
 
-(def (make-org-source-match-strategy (extra-word-characters : :string))
+(def (make-org-source-match-strategy (extra-word-characters :- :string))
   (validate OrgSourceMatchStrategy
           (.o kind: +org-source-match-strategy-kind+
               schema: +org-element-schema+
@@ -52,7 +52,7 @@
               todo-keyword: todo-keyword-value todo-type: todo-type-value
               priority: priority-value tags: tags-value)))
 
-(def (org-headline-property-field value (name : :string))
+(def (org-headline-property-field value (name :- :string))
   (let (slot (if (equal? name "raw-value") 'title
                (and (member name '("title" "source-title" "todo-keyword"
                                    "todo-type" "priority" "tags"))
@@ -74,8 +74,8 @@
      (list '()))
    relation-value target-value))
 
-(def (make-org-element-query-groups node-kind-value (groups-value : :list)
-                                    (relation-value : :symbol) target-value)
+(def (make-org-element-query-groups node-kind-value (groups-value :- :list)
+                                    (relation-value :- :symbol) target-value)
   (validate OrgElementQuery
           (.o kind: +org-element-query-kind+
               schema: +org-element-schema+
@@ -84,7 +84,7 @@
               relation: relation-value
               target: target-value)))
 
-(def (make-org-element-predicate (groups-value : :list))
+(def (make-org-element-predicate (groups-value :- :list))
   (validate OrgElementPredicate
           (.o kind: +org-element-predicate-kind+
               schema: +org-element-schema+

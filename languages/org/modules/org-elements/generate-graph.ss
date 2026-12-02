@@ -11,7 +11,7 @@
 
 (export main)
 
-(def (main (output-path : :string))
+(def (main (output-path :- :string))
   (let-values (((comment declarations)
                 (call-with-temporary-directory "orgize-graph"
                   (lambda (directory)

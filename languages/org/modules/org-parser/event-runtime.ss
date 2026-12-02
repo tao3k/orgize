@@ -13,7 +13,7 @@
 (def (parse-org-native-events-with-parameters source level policy)
   (parse-org-compiled-events source (native-parameter-overrides level policy)))
 
-(def (parse-org-native-events-with-inlinetask-level source (level : :integer))
+(def (parse-org-native-events-with-inlinetask-level source (level :- :integer))
   (parse-org-compiled-events source
                           (list (cons 'inlinetask-min-level (max 1 level)))))
 

@@ -20,7 +20,7 @@
     (226 128 168) (226 128 169) (226 128 175)
     (226 129 159) (227 128 128)))
 
-(def (bytes-at? from until (bytes : :list))
+(def (bytes-at? from until (bytes :- :list))
   (let loop ((rest bytes) (cursor from))
     (if (null? rest) '(bool #t)
         `(and (offset-less? ,cursor ,until)
@@ -31,7 +31,7 @@
   `(or (line-bytes-any-in? ,from (line-step ,from) (9 10 11 12 13 32))
        ,@(map (lambda (bytes) (bytes-at? from until bytes)) unicode-space-bytes)))
 
-(def (space-chain (choices : :list) (otherwise : :list))
+(def (space-chain (choices :- :list) (otherwise :- :list))
   (if (null? choices) otherwise
       (let* ((bytes (car choices))
              (offsets (let loop ((rest bytes) (cursor index))
@@ -45,7 +45,7 @@
               ,(space-chain (cdr choices) otherwise))))))
 
 ;; `body` is a pure declaration factory receiving exact semantic bounds.
-(def (source-content-forms (node : :symbol) (trivia : :symbol) (body : :procedure)
+(def (source-content-forms (node :- :symbol) (trivia :- :symbol) (body :- :procedure)
                           (trim-right? : :boolean := #t))
   `((set-uint content-first (offset end))
     (set-uint content-last (offset end))

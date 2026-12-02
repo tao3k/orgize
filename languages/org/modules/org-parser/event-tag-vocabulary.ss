@@ -13,7 +13,7 @@
         ((token TagName ,tag-start ,tag-index)) ())
     ,@(if reset? '((set-uint tag-mode (uint 0))) '())))
 
-(def (tag-punctuation (kind : :symbol))
+(def (tag-punctuation (kind :- :symbol))
   `(,@(tag-flush-name)
     (token ,kind ,tag-index ,tag-next)))
 

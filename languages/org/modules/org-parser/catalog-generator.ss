@@ -4,7 +4,7 @@
         (only-in :gerbil-parser/execution/artifact parser-machine-grammar-digest))
 (export generate-language-catalog)
 
-(def (generate-language-catalog (path : :string) descriptor)
+(def (generate-language-catalog (path :- :string) descriptor)
   (def ir (language-grammar-ir descriptor))
   (def kinds (cdr (assq 'syntax-kinds ir)))
   (def root (cdr (assq 'root-kind ir)))

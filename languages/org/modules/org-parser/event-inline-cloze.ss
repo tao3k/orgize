@@ -7,7 +7,7 @@
                  link-index inline-next))
 (export cloze-event-initial cloze-open-forms cloze-scan-forms)
 
-(def (cloze-events (hint? : :boolean) (id? : :boolean))
+(def (cloze-events (hint? :- :boolean) (id? :- :boolean))
   `((token TextLine (state-offset inline-cursor)
            (state-offset inline-cloze-open-at))
     (start-node OrgCloze)

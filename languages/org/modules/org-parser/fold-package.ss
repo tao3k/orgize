@@ -7,14 +7,14 @@
         compile-fold-package! clean-fold-package!)
 
 ;; Generated sources are a native source package, never the installation prefix.
-(def (fold-package-source-directory (prefix : :string))
+(def (fold-package-source-directory (prefix :- :string))
   (path-expand "src/orgize-fold" prefix))
-(def (write-source (path : :string) (text : :string))
+(def (write-source (path :- :string) (text :- :string))
   (create-directory* (path-directory path))
   (unless (and (file-exists? path)
                (equal? text (call-with-input-file path read-all-as-string)))
     (call-with-output-file (list path: path truncate: #t) (cut display text <>))))
-(def (write-fold-package (output : :string) (units : :list))
+(def (write-fold-package (output :- :string) (units :- :list))
   (create-directory* output)
   (for-each
     (lambda (unit)
@@ -31,14 +31,14 @@
   ;; The native package manager executes build.ss directly.
   (run-process (list "chmod" "u+x" build) stdout-redirection: #f))
 
-(def (compile-fold-package! (prefix : :string) (options : :list))
+(def (compile-fold-package! (prefix :- :string) (options :- :list))
   (def generator (path-expand "fold-generator.ss" (path-directory (this-source-file))))
   (run-build-tool (list "gxi" generator prefix "dynamic"))
   (run-process (cons* "gerbil" "build" options)
                directory: (fold-package-source-directory prefix)
                stdout-redirection: #f))
 
-(def (clean-fold-package! (prefix : :string))
+(def (clean-fold-package! (prefix :- :string))
   (def source (fold-package-source-directory prefix))
   (when (file-exists? (path-expand "build.ss" source))
     (run-process '("gerbil" "clean") directory: source stdout-redirection: #f)))

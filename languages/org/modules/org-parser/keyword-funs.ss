@@ -3,7 +3,7 @@
 (import "text-funs.ss")
 (export org-keyword-facts)
 
-(def (ascii-case (text : :string) (up? : :boolean))
+(def (ascii-case (text :- :string) (up? :- :boolean))
   (list->string
    (map (lambda (ch)
           (let (n (char->integer ch))
@@ -11,7 +11,7 @@
                   ((and (not up?) (<= 65 n 90)) (integer->char (+ n 32)))
                   (else ch)))) (string->list text))))
 
-(def (words (text : :string) (tags? : :boolean := #f))
+(def (words (text :- :string) (tags? : :boolean := #f))
   (let ((end (string-length text)))
     (def (separator? ch) => :boolean
       (if (or (org-space? ch) (and tags? (char=? ch #\:))) #t #f))
@@ -22,12 +22,12 @@
           (loop (+ index 1) #f (if start (cons (substring text start index) out) out))
           (loop (+ index 1) (or start index) out))))))
 
-(def (boolean-word (value : :string)) => :string
+(def (boolean-word (value :- :string)) => :string
   (let (word (ascii-case value #f))
     (cond ((member word '("t" "true" "yes")) "true")
           ((member word '("nil" "false" "no")) "false") (else ""))))
 
-(def (org-keyword-facts (key : :string) (value : :string))
+(def (org-keyword-facts (key :- :string) (value :- :string))
   (let* ((route (ascii-case key #t))
          (known (member route '("TITLE" "AUTHOR" "DATE" "CAPTION" "PYTHON" "PYTHON_FILE"
                                "PYTHON-FILE" "READONLY" "ALLPRIORITIES" "CONTRACT_ORG"

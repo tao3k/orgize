@@ -28,7 +28,7 @@
         org-headline-checklist-stats
         org-graph-checklist-stats)
 
-(def (org-source-slice source-or-bytes (start : :fixnum) (end : :fixnum))
+(def (org-source-slice source-or-bytes (start :- :fixnum) (end :- :fixnum))
   (let ((bytes (if (u8vector? source-or-bytes)
                  source-or-bytes
                  (string->utf8 source-or-bytes))))
@@ -48,7 +48,7 @@
       lvl
       1)))
 
-(def (org-headline-property ctx record (key : :string))
+(def (org-headline-property ctx record (key :- :string))
   (let ((val (org-element-property ctx record (string-append "property:" key))))
     (and (string? val)
          (> (string-length (string-trim val)) 0)

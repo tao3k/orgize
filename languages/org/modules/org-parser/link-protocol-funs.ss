@@ -3,11 +3,11 @@
 (import (only-in "text-funs.ss" org-trim org-find)
         (only-in "property-token-funs.ss" org-ascii-lower org-trim-marks))
 (export org-uri-parts org-link-protocol-kind org-protocol-plan)
-(def (org-uri-parts (raw : :string))
+(def (org-uri-parts (raw :- :string))
   (let (colon (org-find raw ":"))
     (and colon (list (substring raw 0 colon)
                      (substring raw (+ colon 1) (string-length raw))))))
-(def (org-link-protocol-kind (protocol : :string) abbreviation?) => :string
+(def (org-link-protocol-kind (protocol :- :string) abbreviation?) => :string
   (unless (member abbreviation? '("true" "false")) (error "invalid abbreviation flag"))
   (cond ((string=? abbreviation? "true") "abbreviation")
         ((member protocol '("file" "file+sys" "file+emacs" "file+shell")) "file")
@@ -20,7 +20,7 @@
         ((member protocol '("shell" "elisp")) "executable")
         ((string=? protocol "org-protocol") "org-protocol")
         (else "custom")))
-(def (org-protocol-parameters (body : :string))
+(def (org-protocol-parameters (body :- :string))
   (let ((query (org-find body "?")) (end (string-length body)))
     (if (not query) '()
       (let loop ((start (+ query 1)) (rows '()))
@@ -31,7 +31,7 @@
                           (if equal "true" "false")))
                (rows (if (string=? part "") rows (cons row rows))))
           (if next (loop (+ next 1) rows) (reverse rows)))))))
-(def (org-protocol-plan (raw : :string) mode)
+(def (org-protocol-plan (raw :- :string) mode)
   (unless (member mode '("raw" "target")) (error "invalid org-protocol mode"))
   (let* ((parts (and (string=? mode "raw") (org-uri-parts (org-trim raw))))
          (target (if (string=? mode "target") raw

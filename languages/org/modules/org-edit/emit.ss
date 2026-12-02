@@ -18,7 +18,7 @@
         format-org-section
         format-org-babel-results)
 
-(def (join-non-empty (parts : :list) (sep : :string))
+(def (join-non-empty (parts :- :list) (sep :- :string))
   (let ((kept (filter (lambda (p) (and (string? p) (> (string-length p) 0))) parts)))
     (if (null? kept)
       ""
@@ -51,14 +51,14 @@
                 properties: properties-val
                 body: body-val)))
 
-(def (format-org-tags (tags : :list))
+(def (format-org-tags (tags :- :list))
   (let ((clean (filter (lambda (t) (and (string? t) (> (string-length (string-trim t)) 0)))
                        tags)))
     (if (null? clean)
       ""
       (string-append ":" (join-non-empty (map string-trim clean) ":") ":"))))
 
-(def (format-org-headline-line (level : :fixnum) (title : :string)
+(def (format-org-headline-line (level :- :fixnum) (title :- :string)
                                todo: (todo :? :string := #f)
                                priority: (priority :? :string := #f)
                                cookie: (cookie :? :string := #f)
@@ -73,7 +73,7 @@
          (tag-str (format-org-tags tags)))
     (join-non-empty (list stars todo-str prio-str (string-trim title) cookie-str tag-str) " ")))
 
-(def (format-org-timestamp (key : :string) (ts : :string))
+(def (format-org-timestamp (key :- :string) (ts :- :string))
   (let ((trimmed (string-trim ts)))
     (if (and (> (string-length trimmed) 0)
              (memv (string-ref trimmed 0) '(#\[ #\<)))
@@ -82,14 +82,14 @@
         (string-append "[" trimmed "]")
         (string-append "<" trimmed ">")))))
 
-(def (format-org-planning-line (key : :string) (timestamp : :string))
+(def (format-org-planning-line (key :- :string) (timestamp :- :string))
   (string-append (string-upcase (string-trim key)) ": "
                  (format-org-timestamp key timestamp)))
 
-(def (format-org-property-line (key : :string) (value : :string))
+(def (format-org-property-line (key :- :string) (value :- :string))
   (string-append ":" (string-trim key) ": " (string-trim value)))
 
-(def (format-org-property-drawer (prop-pairs : :list))
+(def (format-org-property-drawer (prop-pairs :- :list))
   (if (null? prop-pairs)
     ""
     (string-append
@@ -127,7 +127,7 @@
      drawer
      body-str)))
 
-(def (format-org-babel-results (block-name : :string) (body-text : :string)
+(def (format-org-babel-results (block-name :- :string) (body-text :- :string)
                                (thinking-text :? :string := #f))
   (let ((clean-name (string-trim block-name))
         (clean-body (string-trim body-text))

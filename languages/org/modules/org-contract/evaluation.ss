@@ -36,7 +36,7 @@
   (select-with-context query (make-org-element-query-context graph)
                        scope-id bindings))
 
-(def (expectation-passed? expectation (actual : :integer)) => :boolean
+(def (expectation-passed? expectation (actual :- :integer)) => :boolean
   (let (count (org-contract-expectation-count expectation))
     (if (case (org-contract-expectation-operator expectation)
           ((at-least) (>= actual count))

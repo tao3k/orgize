@@ -3,7 +3,7 @@
 (import (only-in "property-token-funs.ss" org-ascii-lower org-property-tokens)
         (only-in "text-funs.ss" org-trim org-prefix-at?))
 (export org-header-policy org-header-defaults org-header-language? org-alignment-cookie?)
-(def (org-header-policy mode (raw : :string))
+(def (org-header-policy mode (raw :- :string))
   (let (value (org-ascii-lower raw))
     (cond
      ((string=? mode "tangle") (if (member value '("yes" "no")) value "file"))
@@ -29,7 +29,7 @@
     (list '("eval" "yes") '("session" "none") '("results" "replace")
           (list "exports" (if inline? "results" "code")) '("cache" "no")
           '("noweb" "no") (list "hlines" (if inline? "yes" "no")) '("tangle" "no"))))
-(def (org-header-language? (key : :string) (language : :string)) => :boolean
+(def (org-header-language? (key :- :string) (language :- :string)) => :boolean
   (let (key (org-ascii-lower key))
     (if (and (org-prefix-at? key "header-args:" 0)
              (string=? (substring key 12 (string-length key)) (org-ascii-lower language)))

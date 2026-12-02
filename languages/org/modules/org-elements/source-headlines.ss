@@ -21,13 +21,13 @@
 (def org-source-headline-parser-identity
   "orgize.org-v1.native-events+headline-properties.v1")
 
-(def (source-slice (bytes : :u8vector) (start : :fixnum) (end : :fixnum))
+(def (source-slice (bytes :- :u8vector) (start :- :fixnum) (end :- :fixnum))
   (utf8->string (subu8vector bytes start end)))
 
-(def (source-digest (bytes : :u8vector))
+(def (source-digest (bytes :- :u8vector))
   (string-append "sha256:" (hex-encode (sha256 bytes))))
 
-(def (nearest-frame (stack : :list) (kind : :symbol))
+(def (nearest-frame (stack :- :list) (kind :- :symbol))
   (let loop ((rest stack))
     (cond ((null? rest) #f)
           ((eq? (vector-ref (car rest) 0) kind) (car rest))

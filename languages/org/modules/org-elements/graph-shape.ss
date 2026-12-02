@@ -7,10 +7,10 @@
                  graph-field-token graph-field-name graph-field-mode))
 (export org-graph-shape org-headline-extra-fields)
 
-(def (field (rust : :symbol) (label : :string) (mode : :symbol := 'append))
+(def (field (rust :- :symbol) (label :- :string) (mode : :symbol := 'append))
   (make-graph-field rust label mode))
 
-(def (node (rust : :symbol) (category : :string) (label : :string) (fields : :list))
+(def (node (rust :- :symbol) (category :- :string) (label :- :string) (fields :- :list))
   (make-graph-node rust category label fields))
 
 ;; One native declaration family for every consumer of the shared header

@@ -84,7 +84,7 @@
 (def (org-element-query-rust-source queries)
   (rust-render (org-element-query-rust-syntax queries)))
 
-(def (generate-org-element-query-rust-module (output-path : :string) queries)
+(def (generate-org-element-query-rust-module (output-path :- :string) queries)
   (call-with-output-file output-path
     (lambda (port)
       (write-string (org-element-query-rust-source queries) port))))

@@ -52,7 +52,7 @@
 (export org-event-initial org-event-line-forms org-event-finish-forms
         org-event-helpers)
 
-(def (block-by-node (node : :symbol))
+(def (block-by-node (node :- :symbol))
   (or (ormap (lambda (block)
                (and (eq? (block-line-block-node block) node) block))
              (line-structure-blocks org-line-structure))
@@ -62,7 +62,7 @@
 (def property-open (block-line-opening property-rule))
 (def property-close (block-line-closing property-rule))
 
-(def (numbered-blocks (names : :list))
+(def (numbered-blocks (names :- :list))
   (let loop ((rest names) (id 1))
     (if (null? rest) '()
       (cons (make-org-event-block id (block-by-node (car rest)))

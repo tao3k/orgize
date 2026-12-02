@@ -14,7 +14,7 @@
        (string->list
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789")))
 
-(def (entity-space-choices (count : :fixnum))
+(def (entity-space-choices (count :- :fixnum))
   (let* ((spaces-start (source-pattern-end link-index "\\_"))
          (limit (source-pattern-end spaces-start (make-string count #\space)))
          (space-index '(line-index entity-space-byte-index)))

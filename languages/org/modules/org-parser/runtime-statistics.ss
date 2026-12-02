@@ -22,13 +22,13 @@
 (def (runtime-statistics-snapshot)
   (admit-statistics (##process-statistics)))
 
-(def (counter-delta (begin :~ f64vector?) (end :~ f64vector?) (index : :fixnum))
+(def (counter-delta (begin :~ f64vector?) (end :~ f64vector?) (index :- :fixnum))
   (let ((value (- (f64vector-ref end index) (f64vector-ref begin index))))
     (unless (>= value 0)
       (error "native runtime statistics counter regressed" index))
     value))
 
-(def (seconds->ns (seconds : :real))
+(def (seconds->ns (seconds :- :real))
   (let ((ns (inexact->exact (floor (* seconds 1000000000.)))))
     (unless (<= 0 ns 18446744073709551615)
       (error "native runtime statistics duration overflow"))

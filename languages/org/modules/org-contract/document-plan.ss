@@ -7,9 +7,9 @@
 (defstruct contract-source-input (sections blocks) final: #t)
 
 ;; Decode the complete counted shape before invoking any source compiler.
-(def (decode-input (fields : :list))
+(def (decode-input (fields :- :list))
   (def limit (length fields))
-  (def (enough? rest (n : :fixnum)) => :boolean
+  (def (enough? rest (n :- :fixnum)) => :boolean
     (if (or (= n 0) (and (pair? rest) (enough? (cdr rest) (- n 1))))
       #t #f))
   (def (count! rest)
@@ -40,7 +40,7 @@
 
 (def property-keys
   '("contract_id" "contract_kind" "contract_scope" "contract_alias" "assert_id" "severity"))
-(def (section-rows (properties : :list) (index : :fixnum))
+(def (section-rows (properties :- :list) (index :- :fixnum))
   (let (values (make-hash-table))
     (for-each (lambda (property)
                 (hash-put! values (org-ascii-lower (car property))
@@ -65,7 +65,7 @@
 ;; A malformed block remains an explicit per-block result, not a failed batch
 ;; or an implicit default assertion. The supplied compilers are named native
 ;; grammar owners; no evaluator or host callback is accepted by the wire API.
-(def (form-rows (index : :string) (mode : :string) (source : :string) (compile : :procedure))
+(def (form-rows (index :- :string) (mode :- :string) (source :- :string) (compile :- :procedure))
   (with-catch
    (lambda (exception) (list (list "forms" index mode "invalid")))
    (lambda ()
@@ -75,9 +75,9 @@
                         (if (cdr row) (utf8->string (cdr row)) "")))
                 (compile source))))))
 
-(def (block-rows (fields : :list) (index : :fixnum)
-                (expression-rows : :procedure) (expectation-rows : :procedure)
-                (contract-rows : :procedure))
+(def (block-rows (fields :- :list) (index :- :fixnum)
+                (expression-rows :- :procedure) (expectation-rows :- :procedure)
+                (contract-rows :- :procedure))
   (let* ((language (car fields)) (name (cadr fields)) (parameters (caddr fields))
          (source (cadddr fields))
          (plan (car (org-contract-block-plans (list language name parameters))))
@@ -95,8 +95,8 @@
             (form-rows id "query" source expression-rows))
            (else '())))))
 
-(def (org-contract-document-plan (fields : :list) (expression-rows : :procedure)
-                                 (expectation-rows : :procedure) (contract-rows : :procedure))
+(def (org-contract-document-plan (fields :- :list) (expression-rows :- :procedure)
+                                 (expectation-rows :- :procedure) (contract-rows :- :procedure))
   (let (input (decode-input fields))
     (let sections ((rest (contract-source-input-sections input)) (index 0) (out '()))
       (if (null? rest)

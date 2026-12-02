@@ -20,7 +20,7 @@
         heading-marker heading-separator
         keyword-value-event-helper)
 
-(def (key-line-by-node (node : :symbol))
+(def (key-line-by-node (node :- :symbol))
   (or (ormap (lambda (rule) (and (eq? (key-line-node rule) node) rule))
              (line-structure-key-lines org-line-structure))
       (error "missing Org key-line declaration" node)))
@@ -156,7 +156,7 @@
                                         optional-start optional-end)
                    (,(paragraph-form)))))))))
 
-(def (declared-key-form rule (key : :string) otherwise)
+(def (declared-key-form rule (key :- :string) otherwise)
   (let* ((marker (string-append (key-line-prefix rule) key
                                 (key-line-separator rule)))
          (key-end `(line-prefix-end ,key))
@@ -183,7 +183,7 @@
 (def planning-value-start '(state-offset planning-value-start))
 (def planning-value-end '(state-offset planning-value-end))
 
-(def (planning-following-key-form (key : :string) otherwise)
+(def (planning-following-key-form (key :- :string) otherwise)
   (let* ((marker (string-append key (key-line-separator planning-rule)))
          (key-start planning-next)
          (key-end (source-pattern-end key-start key))
@@ -219,7 +219,7 @@
                                  (key-line-separator planning-rule))))
              (key-line-keys planning-rule))))
 
-(def (planning-first-key-form (key : :string) otherwise)
+(def (planning-first-key-form (key :- :string) otherwise)
   (let* ((marker (string-append key (key-line-separator planning-rule)))
          (key-end `(line-prefix-end ,key))
          (value-start `(line-skip-horizontal (line-prefix-end ,marker))))
@@ -316,7 +316,7 @@
       (token HeadlineTrivia ,title-end end)
       (finish-node))))
 
-(def (open-headline-forms (levels : :symbol) level)
+(def (open-headline-forms (levels :- :symbol) level)
   `(,close-paragraph
     (close-through ,levels ,level)
     (open-level ,levels ,level OrgSection)

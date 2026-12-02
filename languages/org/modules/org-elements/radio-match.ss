@@ -10,7 +10,7 @@
 
 (def org-radio-match-strategy (make-org-source-match-strategy "_-"))
 
-(def (utf8-width (char : :char))
+(def (utf8-width (char :- :char))
   (u8vector-length (string->utf8 (string char))))
 
 (def (word-char? strategy char) => :boolean
@@ -20,7 +20,7 @@
                (member char (string->list (.ref strategy 'boundary-extra)))))
     #t #f))
 
-(def (target-at? strategy (source : :string) (offset : :fixnum) (target : :string) before) => :boolean
+(def (target-at? strategy (source :- :string) (offset :- :fixnum) (target :- :string) before) => :boolean
   (let ((end (+ offset (string-length target)))
         (size (string-length source)))
     (if (and (> (string-length target) 0)
@@ -31,7 +31,7 @@
                               (and (< end size) (string-ref source end)))))
       #t #f)))
 
-(def (best-target strategy (source : :string) (offset : :fixnum) before (targets : :list))
+(def (best-target strategy (source :- :string) (offset :- :fixnum) before (targets :- :list))
   (let loop ((rest targets) (index 0) (best #f))
     (if (null? rest) best
       (let (target (car rest))
@@ -68,7 +68,7 @@
                     byte-offset current))))))))
 
 ;; Pre-index targets by first character; one UTF-8 source walk, no suffix copy.
-(def (org-radio-matches (source : :string) (targets : :list))
+(def (org-radio-matches (source :- :string) (targets :- :list))
   (let ((index (make-hash-table)) (end (string-length source)))
     (let loop ((rest targets) (id 0))
       (unless (null? rest)

@@ -6,16 +6,16 @@
 
 (defstruct contract-form (kind value) final: #t)
 
-(def (atom-value (form : contract-form))
+(def (atom-value (form :- contract-form))
   (and (eq? (contract-form-kind form) 'atom) (contract-form-value form)))
 
-(def (form-items (form : contract-form))
+(def (form-items (form :- contract-form))
   (and (eq? (contract-form-kind form) 'list) (contract-form-value form)))
 
 (def (form-head items)
   (and (pair? items) (atom-value (car items))))
 
-(def (events->forms (events : :list))
+(def (events->forms (events :- :list))
   (let loop ((rest events) (stack (list '())))
     (if (null? rest) (reverse (car stack))
       (let* ((event (car rest))
@@ -31,7 +31,7 @@
             (loop (cdr rest) (cons (cons form (car stack)) (cdr stack)))))
          (else (loop (cdr rest) stack)))))))
 
-(def (binding-name (form : contract-form))
+(def (binding-name (form :- contract-form))
   (let (text (atom-value form))
     (unless text (error "Contract binding name must be an atom"))
     (let loop ((index 0))
@@ -43,7 +43,7 @@
 
 ;; Flatten composition once in source order. The local name set is parse-local;
 ;; no hidden registry, runtime effects or duplicate Rust policy.
-(def (normalize-contract (forms : :list))
+(def (normalize-contract (forms :- :list))
   (let (names (make-hash-table))
     (let loop ((rest forms) (bindings '()))
       (when (null? rest) (error "Contract requires one final assertion"))
@@ -84,7 +84,7 @@
                     form))))
          (else (error "unsupported Contract composition")))))))
 
-(def (contract-events->rows (events : :list) (string-value : :procedure))
+(def (contract-events->rows (events :- :list) (string-value :- :procedure))
   (let emit ((todo (normalize-contract (events->forms events))) (rows '()))
     (if (null? todo) (reverse rows)
       (let (form (car todo))

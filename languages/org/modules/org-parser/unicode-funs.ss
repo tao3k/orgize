@@ -3,7 +3,7 @@
 (import (only-in "unicode-context-data.ss" unicode-cased-ranges unicode-case-ignorable-ranges)
         (only-in "unicode-lower-data.ss" unicode-lower-mappings))
 (export org-unicode-lower)
-(def (range-member? (ranges : :vector) (n : :fixnum)) => :boolean
+(def (range-member? (ranges :- :vector) (n :- :fixnum)) => :boolean
   (if (let loop ((left 0) (right (vector-length ranges)))
         (and (< left right)
              (let* ((middle (quotient (+ left right) 2)) (range (vector-ref ranges middle)))
@@ -11,7 +11,7 @@
                      ((> n (cadr range)) (loop (+ middle 1) right))
                      (else #t)))))
     #t #f))
-(def (simple-lower (n : :fixnum))
+(def (simple-lower (n :- :fixnum))
   (let loop ((left 0) (right (vector-length unicode-lower-mappings)))
     (if (= left right) n
       (let* ((middle (quotient (+ left right) 2))
@@ -19,7 +19,7 @@
         (cond ((< n (car pair)) (loop left middle))
               ((> n (car pair)) (loop (+ middle 1) right))
               (else (cadr pair)))))))
-(def (org-unicode-lower (text : :string))
+(def (org-unicode-lower (text :- :string))
   (let* ((end (string-length text)) (following (make-vector end #f)))
     ;; Two linear walks, not a suffix scan for each sigma.
     (let backwards ((i (- end 1)) (cased? #f))

@@ -44,10 +44,10 @@
    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789$@#<>_+-"
    "remote(" 'FormulaRemoteReference 'OrgTableFormulaReference 'FormulaText))
 
-(def (policy-helper (name : :symbol) policy (initial : :procedure) (forms : :procedure))
+(def (policy-helper (name :- :symbol) policy (initial :- :procedure) (forms :- :procedure))
   (make-org-event-helper name (initial policy) (forms policy)))
 
-(def (content-helper (name : :symbol) (node : :symbol) (owner : :symbol))
+(def (content-helper (name :- :symbol) (node :- :symbol) (owner :- :symbol))
   (make-org-event-helper
    name source-content-initial
    (source-content-forms

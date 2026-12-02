@@ -18,9 +18,9 @@
 
 ;; No symlink traversal: a cycle or out-of-root link cannot silently enlarge
 ;; coverage. Hidden directories are not omitted; directory-files supplies all.
-(def (org-files (root : :string))
+(def (org-files (root :- :string))
   (let ((entries 0))
-    (def (walk (path : :string))
+    (def (walk (path :- :string))
       (set! entries (+ entries 1))
       (when (> entries 16384) (error "Org Directory scan exceeds 16384 entries"))
       (let (kind (file-info-type (file-info path #f)))
@@ -35,7 +35,7 @@
       (error "Org Directory root is not a directory" root))
     (walk root)))
 
-(def (read-document (path : :string))
+(def (read-document (path :- :string))
   (when (> (file-info-size (file-info path #f)) 1048576)
     (error "Org document exceeds one MiB" path))
   (let (text (call-with-input-file path read-all-as-string))

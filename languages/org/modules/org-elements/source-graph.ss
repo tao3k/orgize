@@ -15,7 +15,7 @@
         org-source-element-graph/todo-profile
         org-source-element-field)
 
-(def (org-source-element-field record (name : :string))
+(def (org-source-element-field record (name :- :string))
   (hash-get (.ref record 'fields) name))
 
 (def (count-leading-stars markers)
@@ -30,7 +30,7 @@
 (def (org-source-element-graph source)
   (org-source-element-graph/todo-profile source '("TODO") '("DONE")))
 
-(def (org-source-element-graph/todo-profile source (configured-todo : :list) (configured-done : :list))
+(def (org-source-element-graph/todo-profile source (configured-todo :- :list) (configured-done :- :list))
   (unless (string? source) (error "Org graph requires source text"))
   (using ((source :- :string))
     (let* ((bytes (string->utf8 source)) (size (u8vector-length bytes))
@@ -39,16 +39,16 @@
       (when (> size 1048576) (error "Org graph exceeds one MiB"))
       (for-each (lambda (rule) (hash-put! rules (graph-node-syntax-kind rule) rule))
                 org-graph-shape)
-      (def (slice (start : :fixnum) (end : :fixnum)) (utf8->string (subu8vector bytes start end)))
+      (def (slice (start :- :fixnum) (end :- :fixnum)) (utf8->string (subu8vector bytes start end)))
       ;; frame: native kind, rule, ID, mapped parent, start, mutable fields.
-      (def (put (frame : :vector) (key : :string) (text : :string) (mode : :symbol))
+      (def (put (frame :- :vector) (key :- :string) (text :- :string) (mode :- :symbol))
         (let* ((fields (vector-ref frame 5)) (previous (hash-get fields key)))
           (hash-put! fields key
             (case mode
               ((each each-node-text) (append (or previous '()) (list text)))
               ((node-text) text)
               (else (string-append (or previous "") text))))))
-      (def (project (frame : :vector) (kind : :symbol) (text : :string) (node? : :boolean))
+      (def (project (frame :- :vector) (kind :- :symbol) (text :- :string) (node? :- :boolean))
         (let (rule (vector-ref frame 1))
           (when rule
             (for-each

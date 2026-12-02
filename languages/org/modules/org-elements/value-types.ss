@@ -62,7 +62,7 @@
   .element?: (lambda (v)
                (and (element? PropertyGroups v) (pair? v) (<= (length v) 32)
                     (every (lambda (group) (<= (length group) 16)) v))))
-(def (org-element-kind-rule (label : :string))
+(def (org-element-kind-rule (label :- :string))
   (let loop ((rules org-graph-shape))
     (cond
      ((null? rules) #f)
@@ -75,7 +75,7 @@
            (string=? (substring name 0 9) "property:"))
     #t #f))
 
-(def (org-element-field? rule (name : :string)) => :boolean
+(def (org-element-field? rule (name :- :string)) => :boolean
   (if (and rule
            (or (and (member (graph-node-label rule)
                             '("headline" "inlinetask"))

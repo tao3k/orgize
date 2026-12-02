@@ -9,7 +9,7 @@
                  (<= 8192 n 8202))))
     #t #f))
 
-(def (org-trim (text : :string))
+(def (org-trim (text :- :string))
   (let ((end (string-length text)))
     (let left ((start 0))
       (if (and (< start end) (org-space? (string-ref text start)))
@@ -18,7 +18,7 @@
           (if (and (> until start) (org-space? (string-ref text (- until 1))))
             (right (- until 1)) (substring text start until)))))))
 
-(def (org-prefix-at? (text : :string) (pattern : :string) (start : :fixnum)) => :boolean
+(def (org-prefix-at? (text :- :string) (pattern :- :string) (start :- :fixnum)) => :boolean
   (let ((size (string-length pattern)) (end (string-length text)))
     (if (and (<= (+ start size) end)
              (let loop ((index 0))
@@ -27,18 +27,18 @@
                         (loop (+ index 1))))))
       #t #f)))
 
-(def (org-find (text : :string) (pattern : :string) (start : :fixnum := 0))
+(def (org-find (text :- :string) (pattern :- :string) (start : :fixnum := 0))
   (let ((end (- (string-length text) (string-length pattern))))
     (let loop ((index start))
       (and (<= index end)
            (if (org-prefix-at? text pattern index) index (loop (+ index 1)))))))
 
-(def (utf8-width (ch : :char)) => :fixnum
+(def (utf8-width (ch :- :char)) => :fixnum
   (let (n (char->integer ch))
     (cond ((< n 128) 1) ((< n 2048) 2) ((< n 65536) 3) (else 4))))
 
 ;; No trailing phantom line. Offsets exclude terminators and count UTF-8 bytes.
-(def (org-physical-lines (text : :string))
+(def (org-physical-lines (text :- :string))
   (let (end (string-length text))
     (let loop ((index 0) (start 0) (byte-index 0) (byte-start 0) (rows '()))
       (if (= index end)

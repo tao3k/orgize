@@ -130,21 +130,21 @@
 ;;; Low-level UTF-8 byte boundary helpers (over parser-owned node spans)
 ;;; ---------------------------------------------------------------------------
 
-(def (first-newline-in-span (bytes : :u8vector) (start : :fixnum) (end : :fixnum))
+(def (first-newline-in-span (bytes :- :u8vector) (start :- :fixnum) (end :- :fixnum))
   (let loop ((i start))
     (cond
      ((>= i end) end)
      ((= (u8vector-ref bytes i) 10) i)
      (else (loop (+ i 1))))))
 
-(def (span-ends-with-newline? (bytes : :u8vector) (start : :fixnum) (end : :fixnum)) => :boolean
+(def (span-ends-with-newline? (bytes :- :u8vector) (start :- :fixnum) (end :- :fixnum)) => :boolean
   (if (and (> end start) (= (u8vector-ref bytes (- end 1)) 10))
     #t #f))
 
 ;; Inside a parser-owned OrgPropertyDrawer [drawer-start, drawer-end), the final
 ;; line is guaranteed by grammar to be the closing :END: line. Locate its exact
 ;; UTF-8 start offset by walking back from drawer-end over trailing newlines.
-(def (drawer-closing-line-start (bytes : :u8vector) (drawer-start : :fixnum) (drawer-end : :fixnum))
+(def (drawer-closing-line-start (bytes :- :u8vector) (drawer-start :- :fixnum) (drawer-end :- :fixnum))
   (let loop-trim ((i drawer-end))
     (if (and (> i drawer-start)
              (let ((b (u8vector-ref bytes (- i 1))))
@@ -156,27 +156,27 @@
          ((= (u8vector-ref bytes (- j 1)) 10) j)
          (else (loop-bol (- j 1))))))))
 
-(def (headline-first-line-span (bytes : :u8vector) h)
+(def (headline-first-line-span (bytes :- :u8vector) h)
   (let* ((s (.ref h 'start))
          (e (.ref h 'end))
          (nl (first-newline-in-span bytes s e)))
     (values s nl (if (< nl e) (+ nl 1) e))))
 
-(def (require-target-headline ctx graph target (op-name : :string))
+(def (require-target-headline ctx graph target (op-name :- :string))
   (let ((h (org-find-headline ctx graph target)))
     (unless h
       (error (string-append "Org target headline not found for " op-name) target))
     h))
 
-(def (parse-with-profile (source : :string) (todo-keywords : :list) (done-keywords : :list))
+(def (parse-with-profile (source :- :string) (todo-keywords :- :list) (done-keywords :- :list))
   (org-source-element-graph/todo-profile source todo-keywords done-keywords))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Op -> List of Disjoint SpanEdits
 ;;; ---------------------------------------------------------------------------
 
-(def (compile-headline-line-rewrite (bytes : :u8vector) ctx h (next-todo :? :string)
-                                    (next-tags : :list) (label : :string))
+(def (compile-headline-line-rewrite (bytes :- :u8vector) ctx h (next-todo :? :string)
+                                    (next-tags :- :list) (label :- :string))
   (let-values (((s line-end _after-line) (headline-first-line-span bytes h)))
     (let* ((level (org-headline-level ctx h))
            (title (or (org-element-property ctx h "title") ""))
@@ -187,7 +187,7 @@
                                            tags: next-tags)))
       (list (span-edit-replace s line-end line label: label)))))
 
-(def (compile-set-planning (bytes : :u8vector) graph h (key : :string) (timestamp : :string))
+(def (compile-set-planning (bytes :- :u8vector) graph h (key :- :string) (timestamp :- :string))
   (let* ((plannings (org-headline-planning-records graph h))
          (matched
           (find (lambda (p)
@@ -208,7 +208,7 @@
           (list (span-edit-insert after-line (string-append line "\n") label: "insert-planning"))
           (list (span-edit-insert line-end (string-append "\n" line "\n") label: "insert-planning")))))))
 
-(def (compile-remove-planning graph h (key : :string))
+(def (compile-remove-planning graph h (key :- :string))
   (let* ((plannings (org-headline-planning-records graph h))
          (matched
           (filter (lambda (p)
@@ -220,7 +220,7 @@
            (span-edit-delete (.ref p 'start) (.ref p 'end) label: "remove-planning"))
          matched)))
 
-(def (compile-upsert-properties (bytes : :u8vector) graph h preserve-existing? (prop-pairs : :list))
+(def (compile-upsert-properties (bytes :- :u8vector) graph h preserve-existing? (prop-pairs :- :list))
   (if (null? prop-pairs)
     '()
     (let ((drawer (org-headline-property-drawer graph h)))
@@ -273,7 +273,7 @@
                      (list (span-edit-insert end-bol lines label: "append-properties"))))))
             (append edits insert-edits)))))))
 
-(def (compile-delete-properties graph h (keys : :list))
+(def (compile-delete-properties graph h (keys :- :list))
   (let ((drawer (org-headline-property-drawer graph h)))
     (if (not drawer)
       '()
@@ -288,7 +288,7 @@
                (span-edit-delete (.ref p 'start) (.ref p 'end) label: "delete-property"))
              matched)))))
 
-(def (compile-set-checkbox (bytes : :u8vector) ctx graph h (item-index : :fixnum) (checked? : :boolean))
+(def (compile-set-checkbox (bytes :- :u8vector) ctx graph h (item-index :- :fixnum) (checked? :- :boolean))
   (let ((boxes (org-headline-checkbox-items ctx graph h #t)))
     (unless (< item-index (length boxes))
       (error "Checklist item index out of range" item-index (length boxes)))
@@ -332,8 +332,8 @@
                                          new-cookie label: "update-statistics-cookie"))))))
       (cons cb-edit cookie-edits))))
 
-(def (compile-upsert-babel-results (bytes : :u8vector) graph (target-name : :string)
-                                   (body-text : :string) (thinking-text :? :string))
+(def (compile-upsert-babel-results (bytes :- :u8vector) graph (target-name :- :string)
+                                   (body-text :- :string) (thinking-text :? :string))
   (let* ((records (org-graph-records-ordered graph))
          (keywords (filter (lambda (r) (equal? (.ref r 'kind) "keyword")) records))
          (drawers (filter (lambda (r) (equal? (.ref r 'kind) "drawer")) records))
@@ -377,7 +377,7 @@
           (list (span-edit-insert insert-pos (string-append sep formatted)
                                   label: "insert-babel-results")))))))
 
-(def (compile-append-section (bytes : :u8vector) (source-text : :string)
+(def (compile-append-section (bytes :- :u8vector) (source-text :- :string)
                              section-spec (empty-preamble :? :string))
   (let* ((total (u8vector-length bytes))
          (formatted (format-org-section section-spec))
@@ -397,7 +397,7 @@
                                  (string-append "\n\n" formatted)
                                  label: "append-section"))))))
 
-(def (compile-upsert-section (bytes : :u8vector) (source-text : :string) ctx graph
+(def (compile-upsert-section (bytes :- :u8vector) (source-text :- :string) ctx graph
                              target section-spec (empty-preamble :? :string))
   (let ((existing (and (not (equal? (string-trim source-text) ""))
                        (org-find-headline ctx graph target))))

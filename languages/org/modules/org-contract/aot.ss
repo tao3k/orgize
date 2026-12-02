@@ -132,7 +132,7 @@
 (def (org-contract-rust-source definitions)
   (rust-render (org-contract-rust-syntax definitions)))
 
-(def (generate-org-contract-rust-module (output-path : :string) definitions)
+(def (generate-org-contract-rust-module (output-path :- :string) definitions)
   (let (source (org-contract-rust-source definitions))
     (call-with-output-file output-path
       (lambda (port) (display source port)))))

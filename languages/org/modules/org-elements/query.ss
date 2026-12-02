@@ -35,12 +35,12 @@
     #f
     (using ((text :- :string))
       (let (size (string-length text))
-        (def (at (i : :fixnum)) (and (< i size) (string-ref text i)))
+        (def (at (i :- :fixnum)) (and (< i size) (string-ref text i)))
         (def (separator? c) => :boolean
           (if (or (not c) (char-whitespace? c)
                   (memv c '(#\[ #\] #\( #\) #\< #\> #\" #\' #\` #\= #\{ #\})))
             #t #f))
-        (def (boundary? (i : :fixnum)) => :boolean
+        (def (boundary? (i :- :fixnum)) => :boolean
           (if (or (= i 0) (separator? (at (- i 1)))) #t #f))
         (def (path-char? c) => :boolean
           (if (and c (not (separator? c))) #t #f))
@@ -48,7 +48,7 @@
           (if (and c (memv c '(#\/ #\\))) #t #f))
         (def (drive-letter? c) => :boolean
           (if (and c (or (char<=? #\a c #\z) (char<=? #\A c #\Z))) #t #f))
-        (def (file-prefix? (i : :fixnum)) => :boolean
+        (def (file-prefix? (i :- :fixnum)) => :boolean
           (if (and (<= (+ i 5) size)
                    (string-ci=? (substring text i (+ i 5)) "file:"))
             #t #f))
@@ -71,7 +71,7 @@
                        (loop (+ i 1)))))
           #t #f)))))
 
-(def (conjoin-groups (left : :list) (right : :list))
+(def (conjoin-groups (left :- :list) (right :- :list))
   (let (combined
         (apply append
                (map (lambda (group)
@@ -110,7 +110,7 @@
         (error "Org Element predicate alternatives exceed the AOT bound"))
       (make-org-element-predicate groups))))
 
-(def (org-element-query-compose kind (clauses : :list))
+(def (org-element-query-compose kind (clauses :- :list))
   (let loop ((rest clauses) (groups (list '()))
              (relation 'any) (target #f))
     (if (null? rest)
@@ -146,10 +146,10 @@
     (error "Org Element query requires an admitted context" context))
   (.ref context 'graph))
 
-(def (org-element-property context record (name : :string))
+(def (org-element-property context record (name :- :string))
   ((org-element-graph-field-of (context-graph context)) record name))
 
-(def (org-element-map context (kind : :string) (predicate : :procedure))
+(def (org-element-map context (kind :- :string) (predicate :- :procedure))
   (context-graph context)
   (graph-query-map (.ref context 'index) kind predicate))
 
@@ -158,7 +158,7 @@
   (if (graph-query-lineage? (.ref context 'index) ancestor descendant)
     #t #f))
 
-(def (org-element-select query context scope-id (targets : :list))
+(def (org-element-select query context scope-id (targets :- :list))
   (unless (org-element-query? query)
     (error "Org Element select requires an admitted query" query))
   (context-graph context)

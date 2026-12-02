@@ -9,13 +9,13 @@
         (only-in "keyword-funs.ss" org-keyword-facts))
 (export org-family-call org-document-batch org-ledger-headline org-link-batch org-affiliation-batch org-logbook-batch org-table-batch)
 
-(def (take-fields (count : :fixnum) (fields : :list))
+(def (take-fields (count :- :fixnum) (fields :- :list))
   (let loop ((n count) (rest fields) (out '()))
     (if (= n 0) (values (reverse out) rest)
       (if (null? rest) (error "truncated native family fields")
         (loop (- n 1) (cdr rest) (cons (car rest) out))))))
 
-(def (read-args (types : :list) (fields : :list))
+(def (read-args (types :- :list) (fields :- :list))
   (let loop ((types types) (rest fields) (args '()))
     (if (null? types) (values (reverse args) rest)
       (begin
@@ -39,7 +39,7 @@
 
 ;; Display titles arrive from the admitted object projection in traversal
 ;; order. Explicit IDs are excluded; empty slugs never consume a suffix.
-(def (headline-document-anchors (titles : :list))
+(def (headline-document-anchors (titles :- :list))
   (let (counts (make-hash-table))
     (map (lambda (title)
            (let (slug (headline-anchor-slug title))
@@ -50,7 +50,7 @@
                    (string-append slug "-" (number->string count)))))))
          titles)))
 
-(def (org-family-call (fields : :list))
+(def (org-family-call (fields :- :list))
   (when (null? fields) (error "missing native family name"))
   (let* ((name (car fields))
          (types (cond
@@ -138,7 +138,7 @@
       ((string=? name "logbook-line-kind") (project (logbook-line-kind (list-ref args 0))))
               (else (error "unknown native family operation" name)))))))
 
-(def (document-todo-keywords (configured : :list) (directives : :list))
+(def (document-todo-keywords (configured :- :list) (directives :- :list))
   (if (null? directives)
     (values (car configured) (cadr configured))
     (let (collect
@@ -148,18 +148,18 @@
                            '() directives))))
       (values (collect todo-open-words) (collect todo-done-words)))))
 
-(def (document-headline (title : :string) tag? (open : :list) (done : :list))
+(def (document-headline (title :- :string) tag? (open :- :list) (done :- :list))
   (let-values (((state keyword after) (headline-todo-fields title open done)))
     (values state keyword after (headline-display-title after tag?))))
 
-(def (org-ledger-headline (configured : :list) (directives : :list) (title : :string) tag?)
+(def (org-ledger-headline (configured :- :list) (directives :- :list) (title :- :string) tag?)
   (let*-values (((open done) (document-todo-keywords configured directives))
                 ((state keyword _ display) (document-headline title tag? open done)))
     (list state keyword display)))
 
 ;; One native request owns headline values and keyword facts together. Facts
 ;; retain input order; the host binds that order to its source-backed records.
-(def (org-document-batch (fields : :list))
+(def (org-document-batch (fields :- :list))
   (let*-values (((configured packet) (read-args '("list" "list") fields))
                 ((args rest) (read-args '("list" "list") packet)))
     (unless (null? rest) (error "trailing headline fields"))
@@ -195,7 +195,7 @@
                                                      (number->string (length facts))) out)
                                          facts)))))))))))
 
-(def (org-link-batch (fields : :list))
+(def (org-link-batch (fields :- :list))
   (map (lambda (path)
          (let* ((file (org-link-file-path path)) (search (org-link-search path))
                 (kind (org-link-search-kind search)) (value (org-link-search-value search)))
@@ -203,13 +203,13 @@
                  (org-link-protocol-path path) file (org-link-attachment-path path)
                  (org-link-file-path-kind file) search kind value))) fields))
 
-(def (org-affiliation-batch (fields : :list))
+(def (org-affiliation-batch (fields :- :list))
   (let-values (((args rest) (read-args '("list" "list") fields)))
     (unless (null? rest) (error "trailing native affiliation fields"))
     (map (lambda (key) (project (org-affiliated-keyword? key (car args)))) (cadr args))))
 
 ;; One drawer request, including source physical-line ranges and raw text.
-(def (org-logbook-batch (fields : :list))
+(def (org-logbook-batch (fields :- :list))
   (unless (= (length fields) 1) (error "invalid logbook fields"))
   (map (lambda (line)
          (let* ((raw (car line)) (content (logbook-content-line raw)))
@@ -219,5 +219,5 @@
                  (logbook-clock-duration-shape content) (logbook-clock-duration-value content))))
        (org-physical-lines (car fields))))
 
-(def (org-table-batch (fields : :list))
+(def (org-table-batch (fields :- :list))
   (map (lambda (cell) (project (table-column-cookie-kind cell))) fields))
