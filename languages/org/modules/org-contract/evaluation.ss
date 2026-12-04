@@ -19,30 +19,31 @@
 (export org-contract-select org-contract-evaluate-assertion
         org-contract-evaluate-definition)
 
-(def (target-ids target scope-id bindings)
+(def (target-ids target scope-id (bindings :~ hash-table?))
   (cond
    ((eq? target 'scope) (list scope-id))
    ((string? target) (or (hash-get bindings target) '()))
    (else '())))
 
-(def (select-with-context query context scope-id bindings)
+(def (select-with-context query context scope-id (bindings :~ hash-table?))
   (org-element-select
    query context scope-id
    (target-ids (org-element-query-target query) scope-id bindings)))
 
-(def (org-contract-select query graph scope-id (bindings (make-hash-table)))
+(def (org-contract-select query graph scope-id (bindings :~ hash-table? := (make-hash-table)))
   (unless (org-element-graph-view? graph)
     (error "Org contract query requires an admitted graph view" graph))
   (select-with-context query (make-org-element-query-context graph)
                        scope-id bindings))
 
-(def (expectation-passed? expectation actual)
+(def (expectation-passed? expectation (actual :- :integer)) => :boolean
   (let (count (org-contract-expectation-count expectation))
-    (case (org-contract-expectation-operator expectation)
-      ((at-least) (>= actual count))
-      ((exactly) (= actual count))
-      ((at-most) (<= actual count))
-      (else #f))))
+    (if (case (org-contract-expectation-operator expectation)
+          ((at-least) (>= actual count))
+          ((exactly) (= actual count))
+          ((at-most) (<= actual count))
+          (else #f))
+      #t #f)))
 
 (def (evaluate-assertion assertion graph context scope-id)
   (let ((bindings (make-hash-table))

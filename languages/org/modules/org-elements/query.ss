@@ -2,8 +2,8 @@
 ;;; Pure Org Element map, property, lineage, and scoped selection.
 
 (import (only-in :clan/poo/object .o .ref)
-        (only-in :clan/poo/mop element?)
-        (only-in :gerbil-parser/graph-query-support
+        (only-in :clan/poo/type element?)
+        (only-in :gerbil-parser/graph-support/query
                  make-graph-query-context
                  graph-query-map graph-query-lineage? graph-query-select)
         (only-in "value-types.ss"
@@ -30,39 +30,48 @@
 ;; Literal host-local path detection in a native field. URI path separators,
 ;; repo-relative paths and ordinary slash punctuation are not rooted paths.
 ;; Encoded/constructed paths and reference-target existence remain separate.
-(def (org-local-path-occurrence? text)
-  (let (size (string-length text))
-    (def (at i) (and (< i size) (string-ref text i)))
-    (def (separator? c)
-      (or (not c) (char-whitespace? c)
-          (memv c '(#\[ #\] #\( #\) #\< #\> #\" #\' #\` #\= #\{ #\}))))
-    (def (boundary? i) (or (= i 0) (separator? (at (- i 1)))))
-    (def (path-char? c) (and c (not (separator? c))))
-    (def (slash? c) (and c (memv c '(#\/ #\\))))
-    (def (drive-letter? c)
-      (and c (or (char<=? #\a c #\z) (char<=? #\A c #\Z))))
-    (def (file-prefix? i)
-      (and (<= (+ i 5) size)
-           (string-ci=? (substring text i (+ i 5)) "file:")))
-    (let loop ((i 0))
-      (and (< i size)
-           (or (and (boundary? i)
-                    (or (and (eqv? (at i) #\/) (path-char? (at (+ i 1))))
-                        (and (eqv? (at i) #\\) (eqv? (at (+ i 1)) #\\)
-                             (path-char? (at (+ i 2))))
-                        (and (drive-letter? (at i)) (eqv? (at (+ i 1)) #\:)
-                             (slash? (at (+ i 2))))
-                        (and (eqv? (at i) #\~) (slash? (at (+ i 1))))
-                        (and (file-prefix? i)
-                             (or (slash? (at (+ i 5)))
-                                 (and (drive-letter? (at (+ i 5)))
-                                      (eqv? (at (+ i 6)) #\:)
-                                      (slash? (at (+ i 7))))
-                                 (and (eqv? (at (+ i 5)) #\~)
-                                      (slash? (at (+ i 6))))))))
-               (loop (+ i 1)))))))
+(def (org-local-path-occurrence? text) => :boolean
+  (if (not (string? text))
+    #f
+    (using ((text :- :string))
+      (let (size (string-length text))
+        (def (at (i :- :fixnum)) (and (< i size) (string-ref text i)))
+        (def (separator? c) => :boolean
+          (if (or (not c) (char-whitespace? c)
+                  (memv c '(#\[ #\] #\( #\) #\< #\> #\" #\' #\` #\= #\{ #\})))
+            #t #f))
+        (def (boundary? (i :- :fixnum)) => :boolean
+          (if (or (= i 0) (separator? (at (- i 1)))) #t #f))
+        (def (path-char? c) => :boolean
+          (if (and c (not (separator? c))) #t #f))
+        (def (slash? c) => :boolean
+          (if (and c (memv c '(#\/ #\\))) #t #f))
+        (def (drive-letter? c) => :boolean
+          (if (and c (or (char<=? #\a c #\z) (char<=? #\A c #\Z))) #t #f))
+        (def (file-prefix? (i :- :fixnum)) => :boolean
+          (if (and (<= (+ i 5) size)
+                   (string-ci=? (substring text i (+ i 5)) "file:"))
+            #t #f))
+        (if (let loop ((i 0))
+              (and (< i size)
+                   (or (and (boundary? i)
+                            (or (and (eqv? (at i) #\/) (path-char? (at (+ i 1))))
+                                (and (eqv? (at i) #\\) (eqv? (at (+ i 1)) #\\)
+                                     (path-char? (at (+ i 2))))
+                                (and (drive-letter? (at i)) (eqv? (at (+ i 1)) #\:)
+                                     (slash? (at (+ i 2))))
+                                (and (eqv? (at i) #\~) (slash? (at (+ i 1))))
+                                (and (file-prefix? i)
+                                     (or (slash? (at (+ i 5)))
+                                         (and (drive-letter? (at (+ i 5)))
+                                              (eqv? (at (+ i 6)) #\:)
+                                              (slash? (at (+ i 7))))
+                                         (and (eqv? (at (+ i 5)) #\~)
+                                              (slash? (at (+ i 6))))))))
+                       (loop (+ i 1)))))
+          #t #f)))))
 
-(def (conjoin-groups left right)
+(def (conjoin-groups (left :- :list) (right :- :list))
   (let (combined
         (apply append
                (map (lambda (group)
@@ -84,22 +93,24 @@
 (def (org-element-predicate-all clauses)
   (unless (pair? clauses)
     (error "all-of requires at least one Org Element predicate"))
-  (make-org-element-predicate
-   (let loop ((rest clauses) (groups (list '())))
-     (if (null? rest) groups
-       (loop (cdr rest)
-             (conjoin-groups groups
-                             (predicate-clause-groups (car rest))))))))
+  (using ((clauses :- :list))
+    (make-org-element-predicate
+     (let loop ((rest clauses) (groups (list '())))
+       (if (null? rest) groups
+         (loop (cdr rest)
+               (conjoin-groups groups
+                               (predicate-clause-groups (car rest)))))))))
 
 (def (org-element-predicate-any clauses)
   (unless (pair? clauses)
     (error "any-of requires at least one Org Element predicate"))
-  (let (groups (apply append (map predicate-clause-groups clauses)))
-    (when (> (length groups) 32)
-      (error "Org Element predicate alternatives exceed the AOT bound"))
-    (make-org-element-predicate groups)))
+  (using ((clauses :- :list))
+    (let (groups (apply append (map predicate-clause-groups clauses)))
+      (when (> (length groups) 32)
+        (error "Org Element predicate alternatives exceed the AOT bound"))
+      (make-org-element-predicate groups))))
 
-(def (org-element-query-compose kind clauses)
+(def (org-element-query-compose kind (clauses :- :list))
   (let loop ((rest clauses) (groups (list '()))
              (relation 'any) (target #f))
     (if (null? rest)
@@ -135,18 +146,19 @@
     (error "Org Element query requires an admitted context" context))
   (.ref context 'graph))
 
-(def (org-element-property context record name)
+(def (org-element-property context record (name :- :string))
   ((org-element-graph-field-of (context-graph context)) record name))
 
-(def (org-element-map context kind predicate)
+(def (org-element-map context (kind :- :string) (predicate :- :procedure))
   (context-graph context)
   (graph-query-map (.ref context 'index) kind predicate))
 
-(def (org-element-lineage? context ancestor descendant)
+(def (org-element-lineage? context ancestor descendant) => :boolean
   (context-graph context)
-  (graph-query-lineage? (.ref context 'index) ancestor descendant))
+  (if (graph-query-lineage? (.ref context 'index) ancestor descendant)
+    #t #f))
 
-(def (org-element-select query context scope-id targets)
+(def (org-element-select query context scope-id (targets :- :list))
   (unless (org-element-query? query)
     (error "Org Element select requires an admitted query" query))
   (context-graph context)

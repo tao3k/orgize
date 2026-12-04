@@ -26,7 +26,7 @@
 (def inline-script-unbraced-bytes
   (append inline-script-alnum-bytes '(44 46 92)))
 
-(def (script-node-forms body)
+(def (script-node-forms (body :- :list))
   (foldr (lambda (rule otherwise)
            `((if (uint-equal? (state inline-script-kind)
                               (uint ,(org-inline-script-id rule)))
@@ -36,7 +36,7 @@
                  ,otherwise)))
          '() inline-script-rules))
 
-(def (script-events end delimiter-end (reset? #t))
+(def (script-events end delimiter-end (reset? : :boolean := #t))
   `((token TextLine (state-offset inline-cursor)
            (state-offset inline-script-open-at))
     ,@(script-node-forms
@@ -50,7 +50,7 @@
     (set-uint inline-cursor (offset ,(or delimiter-end end)))
     ,@(if reset? '((set-uint inline-script-mode (uint 0))) '())))
 
-(def (script-open-unbraced rule identifier-tail?)
+(def (script-open-unbraced rule (identifier-tail? :- :boolean))
   `((set-uint inline-script-kind (uint ,(org-inline-script-id rule)))
     (set-uint inline-script-open-at (offset ,link-index))
     (set-uint inline-script-value-start (offset ,inline-next))

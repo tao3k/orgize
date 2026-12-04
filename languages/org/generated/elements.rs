@@ -1,7 +1,7 @@
 // Generated from languages/org/modules/org-elements/catalog.ss. Do not edit.
 
 pub const ELEMENTS_DIGEST: &str =
-    "sha256:60fc8ff72e60a586339f06d78e952b3279f65b9c6561f8f84a9cb7b458754e9c";
+    "sha256:55c165ef016c09c68e20101a35ecc46d2b3db0f66b129d09829c54fcb73a154e";
 
 #[rustfmt::skip]
 pub const ORG_ELEMENT_KINDS: &[&str] = &[

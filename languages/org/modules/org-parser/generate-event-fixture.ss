@@ -6,7 +6,7 @@
 
 (export main)
 
-(def (main output)
+(def (main (output :- :string))
   (call-with-output-file output
     (lambda (port)
       (display ";;; -*- Gerbil -*-\n;;; Native Scheme event golden.\n" port)
