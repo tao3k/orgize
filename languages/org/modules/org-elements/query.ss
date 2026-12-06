@@ -128,6 +128,11 @@
                 (conjoin-groups groups (predicate-clause-groups clause))
                 relation target))))))
 
+;; Weak-key eq? memo of immutable contexts & queries already admitted by their
+;; full POO contracts (auto-GC'd; any foreign object still runs full validation).
+(def %admitted-contexts (make-hash-table-eq weak-keys: #t))
+(def %admitted-queries  (make-hash-table-eq weak-keys: #t))
+
 (def (make-org-element-query-context graph-value)
   (unless (org-element-graph-view? graph-value)
     (error "Org Element query requires an admitted graph view" graph-value))
@@ -139,12 +144,17 @@
                                              graph-value)))
     (unless (element? OrgElementQueryContext value)
       (error "invalid Org Element query context"))
+    (hash-put! %admitted-contexts value graph-value)
     value))
 
 (def (context-graph context)
-  (unless (org-element-query-context? context)
-    (error "Org Element query requires an admitted context" context))
-  (.ref context 'graph))
+  (or (hash-get %admitted-contexts context)
+      (begin
+        (unless (org-element-query-context? context)
+          (error "Org Element query requires an admitted context" context))
+        (let (g (.ref context 'graph))
+          (hash-put! %admitted-contexts context g)
+          g))))
 
 (def (org-element-property context record (name :- :string))
   ((org-element-graph-field-of (context-graph context)) record name))
@@ -158,26 +168,45 @@
   (if (graph-query-lineage? (.ref context 'index) ancestor descendant)
     #t #f))
 
+(def (%compiled-query-plan query)
+  (or (hash-get %admitted-queries query)
+      (begin
+        (unless (org-element-query? query)
+          (error "Org Element select requires an admitted query" query))
+        (let (plan (vector
+                    (org-element-query-node-kind query)
+                    (org-element-query-relation query)
+                    (map (lambda (group)
+                           (map (lambda (clause)
+                                  (vector (org-element-clause-name clause)
+                                          (org-element-clause-value clause)
+                                          (org-element-clause-match clause)))
+                                group))
+                         (org-element-query-groups query))))
+          (hash-put! %admitted-queries query plan)
+          plan))))
+
 (def (org-element-select query context scope-id (targets :- :list))
-  (unless (org-element-query? query)
-    (error "Org Element select requires an admitted query" query))
-  (context-graph context)
-  (graph-query-select
-   (.ref context 'index)
-   (org-element-query-node-kind query)
-   scope-id
-   (org-element-query-relation query)
-   targets
+  (let* ((plan (%compiled-query-plan query))
+         (graph (context-graph context))
+         (field-of (org-element-graph-field-of graph))
+         (node-kind (vector-ref plan 0))
+         (relation  (vector-ref plan 1))
+         (compiled-groups (vector-ref plan 2)))
+    (graph-query-select
+     (.ref context 'index)
+     node-kind
+     scope-id
+     relation
+     targets
      (lambda (record)
        (ormap
         (lambda (group)
           (andmap
-           (lambda (clause)
-             (let* ((actual (org-element-property
-                             context record
-                             (org-element-clause-name clause)))
-                    (expected (org-element-clause-value clause))
-                    (matcher (org-element-clause-match clause))
+           (lambda (c)
+             (let* ((actual (field-of record (vector-ref c 0)))
+                    (expected (vector-ref c 1))
+                    (matcher (vector-ref c 2))
                     (matches?
                      (lambda (value)
                        (and (string? value)
@@ -189,4 +218,4 @@
                  (ormap matches? actual)
                  (matches? actual))))
            group))
-        (org-element-query-groups query)))))
+        compiled-groups)))))

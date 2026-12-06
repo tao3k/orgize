@@ -30,10 +30,22 @@
    query context scope-id
    (target-ids (org-element-query-target query) scope-id bindings)))
 
+;; Weak-key eq? cache of immutable graph-view -> query-context & admitted definitions
+;; (eliminates rebuilding the graph index & re-checking contracts on every target).
+(def %graph-context-cache (make-hash-table-eq weak-keys: #t))
+(def %admitted-definitions (make-hash-table-eq weak-keys: #t))
+
+(def (%context-for-graph graph)
+  (or (hash-get %graph-context-cache graph)
+      (begin
+        (unless (org-element-graph-view? graph)
+          (error "Org contract evaluation requires an admitted graph view" graph))
+        (let (ctx (make-org-element-query-context graph))
+          (hash-put! %graph-context-cache graph ctx)
+          ctx))))
+
 (def (org-contract-select query graph scope-id (bindings :~ hash-table? := (make-hash-table)))
-  (unless (org-element-graph-view? graph)
-    (error "Org contract query requires an admitted graph view" graph))
-  (select-with-context query (make-org-element-query-context graph)
+  (select-with-context query (%context-for-graph graph)
                        scope-id bindings))
 
 (def (expectation-passed? expectation (actual :- :integer)) => :boolean
@@ -70,16 +82,16 @@
                             count)))))
 
 (def (org-contract-evaluate-assertion assertion graph scope-id)
-  (unless (org-element-graph-view? graph)
-    (error "Org contract evaluation requires an admitted graph view" graph))
   (evaluate-assertion assertion graph
-                      (make-org-element-query-context graph) scope-id))
+                      (%context-for-graph graph) scope-id))
 
 (def (org-contract-evaluate-definition definition graph scope-id)
-  (unless (and (org-contract-definition? definition)
-               (org-element-graph-view? graph))
-    (error "Org contract evaluation requires admitted POO values"))
-  (let ((id-of (org-element-graph-id-of graph))
+  (unless (hash-get %admitted-definitions definition)
+    (unless (org-contract-definition? definition)
+      (error "Org contract evaluation requires admitted POO values"))
+    (hash-put! %admitted-definitions definition #t))
+  (let ((context (%context-for-graph graph))
+        (id-of (org-element-graph-id-of graph))
         (kind-of (org-element-graph-kind-of graph))
         (parent-of (org-element-graph-parent-of graph)))
     (let loop ((rest (org-element-graph-records graph)))
@@ -95,8 +107,7 @@
            ((subtree) (equal? (kind-of (car rest)) "headline"))
            (else #f))
          (error "Org contract scope has the wrong Element kind" scope-id)))
-       (else (loop (cdr rest))))))
-  (let (context (make-org-element-query-context graph))
+       (else (loop (cdr rest)))))
     (map (lambda (assertion)
            (evaluate-assertion assertion graph context scope-id))
          (org-contract-definition-assertions definition))))
