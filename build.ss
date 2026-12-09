@@ -5,7 +5,6 @@
         (only-in :std/source this-source-file)
         (only-in :std/build-script defbuild-script)
         (rename-in (only-in "./languages/org/modules/org-parser/build.ss" Build) (Build FoldBuild))
-        (rename-in (only-in "./bindings/c/build.ss" Build) (Build ProgramBuild))
         (only-in "./init.ss" orgize.init.exports))
 (export main)
 
@@ -17,8 +16,7 @@
       (match args
         ((or [] ["compile" . _])
          (.call FoldBuild .prepare (if (pair? args) (cdr args) '()))
-         (apply native-main args)
-         (.call ProgramBuild .finish))
+         (apply native-main args))
         (["clean"]
          (native-main "clean")
          (.call FoldBuild .clean))
