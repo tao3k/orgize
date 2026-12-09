@@ -88,7 +88,7 @@ END-C
         ___return;")
 (def-C-lambda orgize-c-round-trip () int32 "orgize_c_round_trip")
 
-(def (make-row rows index)
+(def (make-row rows (index : :fixnum))
   (unless (row-valid? rows index)
     (error "invalid Org graph fact" index))
   (.o id: (row-id rows index)
@@ -98,7 +98,8 @@ END-C
       field-name: (row-field-name rows index)
       field-value: (row-field-value rows index)))
 
-(def (evaluate-rows rows count scope kind field value expectation expected result)
+(def (evaluate-rows rows count scope kind (field : :string) (value : :string)
+                    expectation expected result) => :fixnum
   (unless (and (result-valid? result) (rows-valid? rows count)
                (<= count 10000) (<= expected 10000)
                (>= scope 0) (not (equal? kind "")))

@@ -7,15 +7,15 @@
         :orgize/languages/org/modules/org-elements/affiliated-properties)
 (import (only-in "text-funs.ss" org-physical-lines org-trim)
         (only-in "keyword-funs.ss" org-keyword-facts))
-(export org-family-call org-document-batch org-document-todo-profile org-link-batch org-affiliation-batch org-logbook-batch org-table-batch)
+(export org-family-call org-document-batch org-ledger-headline org-link-batch org-affiliation-batch org-logbook-batch org-table-batch)
 
-(def (take-fields count fields)
+(def (take-fields (count :- :fixnum) (fields :- :list))
   (let loop ((n count) (rest fields) (out '()))
     (if (= n 0) (values (reverse out) rest)
       (if (null? rest) (error "truncated native family fields")
         (loop (- n 1) (cdr rest) (cons (car rest) out))))))
 
-(def (read-args types fields)
+(def (read-args (types :- :list) (fields :- :list))
   (let loop ((types types) (rest fields) (args '()))
     (if (null? types) (values (reverse args) rest)
       (begin
@@ -39,7 +39,7 @@
 
 ;; Display titles arrive from the admitted object projection in traversal
 ;; order. Explicit IDs are excluded; empty slugs never consume a suffix.
-(def (headline-document-anchors titles)
+(def (headline-document-anchors (titles :- :list))
   (let (counts (make-hash-table))
     (map (lambda (title)
            (let (slug (headline-anchor-slug title))
@@ -50,7 +50,7 @@
                    (string-append slug "-" (number->string count)))))))
          titles)))
 
-(def (org-family-call fields)
+(def (org-family-call (fields :- :list))
   (when (null? fields) (error "missing native family name"))
   (let* ((name (car fields))
          (types (cond
@@ -138,61 +138,64 @@
       ((string=? name "logbook-line-kind") (project (logbook-line-kind (list-ref args 0))))
               (else (error "unknown native family operation" name)))))))
 
-(def (org-document-todo-profile fields)
-  (read-args '("list" "list") fields))
+(def (document-todo-keywords (configured :- :list) (directives :- :list))
+  (if (null? directives)
+    (values (car configured) (cadr configured))
+    (let (collect
+          (lambda (words)
+            (filter (lambda (word) (not (string=? word "")))
+                    (foldr (lambda (directive out) (append (words directive) out))
+                           '() directives))))
+      (values (collect todo-open-words) (collect todo-done-words)))))
+
+(def (document-headline (title :- :string) tag? (open :- :list) (done :- :list))
+  (let-values (((state keyword after) (headline-todo-fields title open done)))
+    (values state keyword after (headline-display-title after tag?))))
+
+(def (org-ledger-headline (configured :- :list) (directives :- :list) (title :- :string) tag?)
+  (let*-values (((open done) (document-todo-keywords configured directives))
+                ((state keyword _ display) (document-headline title tag? open done)))
+    (list state keyword display)))
 
 ;; One native request owns headline values and keyword facts together. Facts
 ;; retain input order; the host binds that order to its source-backed records.
-(def (org-document-batch fields (ledger? #f) (profile #f))
-  (let-values (((configured packet)
-                (if profile (values profile fields)
-                  (org-document-todo-profile fields))))
-    (let-values (((args rest) (read-args '("list" "list") packet)))
-      (unless (null? rest) (error "trailing headline fields"))
-      (let* ((configured-open (car configured)) (configured-done (cadr configured))
-             (keywords (car args)) (titles (cadr args))
-             (directives
-              (let loop ((rest keywords) (out '()))
-                (cond ((null? rest) (reverse out))
-                      ((null? (cdr rest)) (error "odd keyword fields"))
-                      (else (loop (cddr rest)
-                                  (if (todo-directive? (car rest)) (cons (cadr rest) out) out))))))
-             (open (if (null? directives) configured-open
-                     (filter (lambda (word) (not (string=? word "")))
-                             (foldr (lambda (directive out) (append (todo-open-words directive) out)) '() directives))))
-             (done (if (null? directives) configured-done
-                     (filter (lambda (word) (not (string=? word "")))
-                             (foldr (lambda (directive out) (append (todo-done-words directive) out)) '() directives)))))
+(def (org-document-batch (fields :- :list))
+  (let*-values (((configured packet) (read-args '("list" "list") fields))
+                ((args rest) (read-args '("list" "list") packet)))
+    (unless (null? rest) (error "trailing headline fields"))
+    (let* ((keywords (car args)) (titles (cadr args))
+           (directives
+            (let loop ((rest keywords) (out '()))
+              (cond ((null? rest) (reverse out))
+                    ((null? (cdr rest)) (error "odd keyword fields"))
+                    (else (loop (cddr rest)
+                                (if (todo-directive? (car rest)) (cons (cadr rest) out) out)))))))
+      (let-values (((open done) (document-todo-keywords configured directives)))
         (def headline-rows
           (let loop ((rest titles) (out '()))
             (if (null? rest) (reverse out)
-              (let (tag-field (if ledger? (cdr rest)
-                                (if (pair? (cdr rest)) (cddr rest) '())))
-                (unless (and (pair? tag-field)
-                             (member (car tag-field) '("true" "false")))
+              (let (tag-field (if (pair? (cdr rest)) (cddr rest) '()))
+                (unless (and (pair? tag-field) (member (car tag-field) '("true" "false")))
                   (error "invalid native headline fields"))
-                (let-values (((state keyword after) (headline-todo-fields (car rest) open done)))
-                  (let* ((display (headline-display-title after (string=? (car tag-field) "true")))
-                         (row (if ledger?
-                                (list state keyword display)
-                                (list state keyword after (headline-priority-cookie after) display
-                                      (headline-source-title (cadr rest) keyword)
-                                      (if (headline-comment? display) "true" "false")))))
+                (let-values (((state keyword after display)
+                              (document-headline (car rest) (string=? (car tag-field) "true")
+                                                 open done)))
+                  (let (row (list state keyword after (headline-priority-cookie after) display
+                                  (headline-source-title (cadr rest) keyword)
+                                  (if (headline-comment? display) "true" "false")))
                     (loop (cdr tag-field) (cons row out))))))))
-        (if ledger?
-          headline-rows
-          (cons (append (list (number->string (length open)) (number->string (length done))) open done)
-                (append headline-rows
-                        (let loop ((rest keywords) (index 0) (out '()))
-                          (if (null? rest) (reverse out)
-                            (let (facts (org-keyword-facts (car rest) (cadr rest)))
-                              (loop (cddr rest) (+ index 1)
-                                    (foldl cons
-                                           (cons (list "keyword" (number->string index)
-                                                       (number->string (length facts))) out)
-                                           facts))))))))))))
+        (cons (append (list (number->string (length open)) (number->string (length done))) open done)
+              (append headline-rows
+                      (let loop ((rest keywords) (index 0) (out '()))
+                        (if (null? rest) (reverse out)
+                          (let (facts (org-keyword-facts (car rest) (cadr rest)))
+                            (loop (cddr rest) (+ index 1)
+                                  (foldl cons
+                                         (cons (list "keyword" (number->string index)
+                                                     (number->string (length facts))) out)
+                                         facts)))))))))))
 
-(def (org-link-batch fields)
+(def (org-link-batch (fields :- :list))
   (map (lambda (path)
          (let* ((file (org-link-file-path path)) (search (org-link-search path))
                 (kind (org-link-search-kind search)) (value (org-link-search-value search)))
@@ -200,13 +203,13 @@
                  (org-link-protocol-path path) file (org-link-attachment-path path)
                  (org-link-file-path-kind file) search kind value))) fields))
 
-(def (org-affiliation-batch fields)
+(def (org-affiliation-batch (fields :- :list))
   (let-values (((args rest) (read-args '("list" "list") fields)))
     (unless (null? rest) (error "trailing native affiliation fields"))
     (map (lambda (key) (project (org-affiliated-keyword? key (car args)))) (cadr args))))
 
 ;; One drawer request, including source physical-line ranges and raw text.
-(def (org-logbook-batch fields)
+(def (org-logbook-batch (fields :- :list))
   (unless (= (length fields) 1) (error "invalid logbook fields"))
   (map (lambda (line)
          (let* ((raw (car line)) (content (logbook-content-line raw)))
@@ -216,5 +219,5 @@
                  (logbook-clock-duration-shape content) (logbook-clock-duration-value content))))
        (org-physical-lines (car fields))))
 
-(def (org-table-batch fields)
+(def (org-table-batch (fields :- :list))
   (map (lambda (cell) (project (table-column-cookie-kind cell))) fields))

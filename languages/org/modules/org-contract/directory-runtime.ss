@@ -18,9 +18,9 @@
 
 ;; No symlink traversal: a cycle or out-of-root link cannot silently enlarge
 ;; coverage. Hidden directories are not omitted; directory-files supplies all.
-(def (org-files root)
+(def (org-files (root :- :string))
   (let ((entries 0))
-    (def (walk path)
+    (def (walk (path :- :string))
       (set! entries (+ entries 1))
       (when (> entries 16384) (error "Org Directory scan exceeds 16384 entries"))
       (let (kind (file-info-type (file-info path #f)))
@@ -35,15 +35,32 @@
       (error "Org Directory root is not a directory" root))
     (walk root)))
 
-(def (read-document path)
+(def (read-raw-source (path :- :string))
   (when (> (file-info-size (file-info path #f)) 1048576)
     (error "Org document exceeds one MiB" path))
   (let (text (call-with-input-file path read-all-as-string))
     (when (> (u8vector-length (string->utf8 text)) 1048576)
       (error "Org document exceeds one MiB" path))
-    (let ((graph-value (org-source-element-graph text)) (path-value path))
-      (.o path: path-value source: text graph: graph-value
-          contracts: (org-source-contract-definitions graph-value)))))
+    text))
+
+(def (read-document (path :- :string))
+  (let* ((text (read-raw-source path))
+         (graph-value (org-source-element-graph text))
+         (path-value path))
+    (.o path: path-value source: text graph: graph-value
+        contracts: (org-source-contract-definitions graph-value))))
+
+(def (snapshot-raw-cut profile)
+  (unless (org-directory-profile? profile) (error "invalid Org Directory Profile"))
+  (let* ((workspace (or (.ref profile 'workspace) (current-directory)))
+         (root-value (path-normalize (path-expand (.ref profile 'directory) workspace)))
+         (contract-directory (.ref (.ref profile 'contracts) 'directory))
+         (common-root (and contract-directory (path-normalize (path-expand contract-directory workspace))))
+         (doc-entries (map (lambda (p) (list p (read-raw-source p))) (org-files root-value)))
+         (common-entries (if common-root
+                           (map (lambda (p) (list p (read-raw-source p))) (org-files common-root))
+                           '())))
+    (list root-value common-root doc-entries common-entries)))
 
 (def (snapshot profile)
   (unless (org-directory-profile? profile) (error "invalid Org Directory Profile"))
@@ -81,8 +98,11 @@
      (lambda (document)
        (let* ((graph (.ref document 'graph)) (records (org-element-graph-records graph))
               (local (.ref document 'contracts))
-              (combined (org-directory-contracts profile
-                          (append (apply append (map (lambda (d) (.ref d 'contracts)) common)) local))))
+              (combined (if (null? local)
+                          definitions
+                          (org-directory-contracts profile
+                            (append (apply append (map (lambda (d) (.ref d 'contracts)) common)) local))))
+              (known-ids (map org-contract-definition-id combined)))
          (for-each
           (lambda (record)
             (let (id (org-source-element-field record "property:ID"))
@@ -126,7 +146,7 @@
           (lambda (record)
             (let (ref (org-source-element-field record "property:CONTRACT_REF"))
               (when (and ref
-                         (not (member ref (map org-contract-definition-id combined))))
+                         (not (member ref known-ids)))
                 (error "unresolved Org Contract reference" ref)))) records))) documents)
     (let ((evaluations-value (reverse evaluations))
           (profile-value profile)
@@ -142,15 +162,17 @@
           action-authority?: #f))))
 
 (def (org-directory-validate profile)
-  (let* ((before (snapshot profile)) (validation (validate-snapshot profile before))
-         (after (snapshot profile)))
-    (unless (equal? (identity-cut before) (identity-cut after))
+  (let* ((before (snapshot profile))
+         (validation (validate-snapshot profile before))
+         (after-cut (snapshot-raw-cut profile)))
+    (unless (equal? (identity-cut before) after-cut)
       (error "Org Directory changed during validation; obligations reopened"))
     validation))
 
 ;; Reuse is conditional on the whole current input inventory and source cut.
 ;; This does not claim an atomic filesystem snapshot or Governance grant.
-(def (org-directory-validation-current? validation profile)
-  (and (.slot? validation 'kind) (eq? (.ref validation 'kind) 'org-directory-validation)
-       (eq? (.ref validation 'profile) profile)
-       (equal? (.ref validation 'source-cut) (identity-cut (snapshot profile)))))
+(def (org-directory-validation-current? validation profile) => :boolean
+  (if (and (.slot? validation 'kind) (eq? (.ref validation 'kind) 'org-directory-validation)
+           (eq? (.ref validation 'profile) profile)
+           (equal? (.ref validation 'source-cut) (snapshot-raw-cut profile)))
+    #t #f))

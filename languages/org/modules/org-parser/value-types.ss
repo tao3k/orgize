@@ -1,6 +1,6 @@
 ;;; Native Records admit Org strategy fields; Parser owns grammar predicates.
 (import (only-in :clan/poo/object .slot?)
-        (only-in :clan/poo/mop define-type Type. element?)
+        (only-in :clan/poo/type define-type Type. element?)
         (only-in :clan/poo/type Record Exactly Symbol String List Enum)
         (only-in :gerbil-parser/language-support/grammar block-line?))
 (export +org-event-block-kind+ +org-named-block-kind+ +org-inline-markup-kind+
@@ -54,9 +54,9 @@
   .element?: (lambda (v) (and (element? StrategyFields v)
                               (.slot? v 'helper-descriptors) (.slot? v 'program))))
 
-(def (org-event-block? v) (element? OrgEventBlock v))
-(def (org-named-block? v) (element? OrgNamedBlock v))
-(def (org-inline-markup? v) (element? OrgInlineMarkup v))
-(def (org-inline-script? v) (element? OrgInlineScript v))
-(def (org-event-helper? v) (element? OrgEventHelper v))
-(def (org-event-strategy? v) (element? OrgEventStrategy v))
+(def (org-event-block? v) => :boolean (if (element? OrgEventBlock v) #t #f))
+(def (org-named-block? v) => :boolean (if (element? OrgNamedBlock v) #t #f))
+(def (org-inline-markup? v) => :boolean (if (element? OrgInlineMarkup v) #t #f))
+(def (org-inline-script? v) => :boolean (if (element? OrgInlineScript v) #t #f))
+(def (org-event-helper? v) => :boolean (if (element? OrgEventHelper v) #t #f))
+(def (org-event-strategy? v) => :boolean (if (element? OrgEventStrategy v) #t #f))

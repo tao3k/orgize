@@ -1,4 +1,2 @@
 (package: orgize
- prelude: :tao3k/parser/prelude
- depend: ("github.com/tao3k/gerbil-parser@v0.1.0"
-          "github.com/tao3k/gebril-yuanxu@v0.1.0"))
+ depend: ("github.com/tao3k/gerbil-parser@e6242f3e592172ac9784e35640113742d3036caa"))
