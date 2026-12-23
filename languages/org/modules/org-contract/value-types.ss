@@ -1,5 +1,5 @@
 ;;; Org contracts use native Record field admission and MOP validation.
-(import (only-in :clan/poo/mop define-type Type. element? Bool)
+(import (only-in :clan/poo/type define-type Type. element? Bool)
         (only-in :clan/poo/type Record Exactly Enum String List OrFalse)
         (only-in :clan/poo/number UInt)
         (only-in :orgize/languages/org/modules/org-elements/value-types OrgElementQuery))
@@ -66,10 +66,10 @@
           builtin: [(List OrgContractDefinition)] local: [(List OrgContractDefinition)]
           contracts: [CommonDirectoryContracts]))
 
-(def (org-directory-profile? v) (element? OrgDirectoryProfile v))
-(def (org-contract-expectation? v) (element? OrgContractExpectation v))
-(def (org-contract-binding? v) (element? OrgContractBinding v))
-(def (org-contract-assertion? v) (element? OrgContractAssertion v))
-(def (org-contract-definition? v) (element? OrgContractDefinition v))
-(def (org-contract-result? v) (element? OrgContractResult v))
-(def (org-contract-profile? v) (element? OrgContractProfile v))
+(def (org-directory-profile? v) => :boolean (if (element? OrgDirectoryProfile v) #t #f))
+(def (org-contract-expectation? v) => :boolean (if (element? OrgContractExpectation v) #t #f))
+(def (org-contract-binding? v) => :boolean (if (element? OrgContractBinding v) #t #f))
+(def (org-contract-assertion? v) => :boolean (if (element? OrgContractAssertion v) #t #f))
+(def (org-contract-definition? v) => :boolean (if (element? OrgContractDefinition v) #t #f))
+(def (org-contract-result? v) => :boolean (if (element? OrgContractResult v) #t #f))
+(def (org-contract-profile? v) => :boolean (if (element? OrgContractProfile v) #t #f))

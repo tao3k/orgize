@@ -15,7 +15,7 @@
          "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-.:?!`'/*@+|(){}<>&^$#%~"))
    (iota 128 128)))
 
-(def (citation-affix-events node from until)
+(def (citation-affix-events (node :- :symbol) from until)
   (let ((content (case node
                    ((OrgCitationGlobalPrefix) 'CitationGlobalPrefixContent)
                    ((OrgCitationGlobalSuffix) 'CitationGlobalSuffixContent)

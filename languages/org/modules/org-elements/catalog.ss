@@ -92,10 +92,10 @@
     ("item" . ("tag"))
     ("citation-reference" . ("prefix" "suffix"))))
 
-(def (org-object-allowed? container object)
+(def (org-object-allowed? (container : :string) (object : :string)) => :boolean
   (let (entry (assoc container +org-object-restrictions+))
-    (and entry (if (member object (cdr entry)) #t #f))))
+    (if (and entry (member object (cdr entry))) #t #f)))
 
-(def (org-secondary-value? container field)
+(def (org-secondary-value? (container : :string) (field : :string)) => :boolean
   (let (entry (assoc container +org-secondary-values+))
-    (and entry (if (member field (cdr entry)) #t #f))))
+    (if (and entry (member field (cdr entry))) #t #f)))

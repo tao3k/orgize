@@ -1,16 +1,16 @@
 ;;; -*- Gerbil -*-
 ;;; Org-owned projection declarations shared by generator and runtime.
 
-(import (only-in :gerbil-parser/graph-projection-support make-graph-node make-graph-field)
-        (only-in :gerbil-parser/graph-projection-support
+(import (only-in :gerbil-parser/graph-support/values make-graph-node make-graph-field)
+        (only-in :gerbil-parser/graph-support/values
                  graph-node-syntax-kind graph-node-category graph-node-label graph-node-fields
                  graph-field-token graph-field-name graph-field-mode))
 (export org-graph-shape org-headline-extra-fields)
 
-(def (field rust label (mode 'append))
+(def (field (rust :- :symbol) (label :- :string) (mode : :symbol := 'append))
   (make-graph-field rust label mode))
 
-(def (node rust category label fields)
+(def (node (rust :- :symbol) (category :- :string) (label :- :string) (fields :- :list))
   (make-graph-node rust category label fields))
 
 ;; One native declaration family for every consumer of the shared header

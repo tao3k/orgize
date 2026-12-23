@@ -2,7 +2,7 @@
 ;;; Native Scheme table metadata predicates.
 
 (import (only-in :std/string/misc string-trim)
-        (only-in :gerbil-parser/text-support
+        (only-in :gerbil-parser/text/strings
                  string-after string-before string-prefix?
                  string-suffix? string-unsigned-at-most?))
 (export table-column-cookie-match?
@@ -10,13 +10,14 @@
 
 ;; A width cookie is bounded by Rust's signed integer range for both Scheme
 ;; and generated Rust. Larger widths are not meaningful for a table display.
-(def (table-column-cookie-match? inner prefix)
-  (or (equal? inner prefix)
-      (and (string-prefix? inner prefix)
-           (string-unsigned-at-most?
-            (string-after inner prefix) 9223372036854775807))))
+(def (table-column-cookie-match? (inner :- :string) (prefix :- :string)) => :boolean
+  (if (or (equal? inner prefix)
+          (and (string-prefix? inner prefix)
+               (string-unsigned-at-most?
+                (string-after inner prefix) 9223372036854775807)))
+    #t #f))
 
-(def (table-column-cookie-kind cell)
+(def (table-column-cookie-kind (cell :- :string)) => :string
   (let* ((text (string-trim cell))
            (after-open (string-after text "<"))
            (inner (string-before after-open ">"))

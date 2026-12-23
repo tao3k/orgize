@@ -36,7 +36,7 @@
        ,(list-text-line from)
        ((token ListTrivia ,from end))))
 
-(def (list-tag-forms from ordered?)
+(def (list-tag-forms from (ordered? :- :boolean))
   (let* ((tag-end `(line-scan-until ,from ":"))
          (separator-end `(line-step (line-step ,tag-end)))
          (body-start `(line-skip-horizontal ,separator-end)))
@@ -50,7 +50,7 @@
              ,(list-text-or-trivia body-start))
             (,(list-text-or-trivia from)))))))
 
-(def (list-checkbox-forms from ordered?)
+(def (list-checkbox-forms from (ordered? :- :boolean))
   (let* ((value-start `(line-step ,from))
          (value-end `(line-step ,value-start))
          (marker-end `(line-step ,value-end))
@@ -64,7 +64,7 @@
            ,@(list-tag-forms next ordered?))
           ,(list-tag-forms from ordered?)))))
 
-(def (list-content-forms from ordered?)
+(def (list-content-forms from (ordered? :- :boolean))
   (let* ((value-start `(line-step (line-step ,from)))
          (value-end `(line-scan-until ,value-start "]"))
          (marker-end `(line-step ,value-end))
@@ -81,7 +81,7 @@
            ,@(list-checkbox-forms next ordered?))
           ,(list-checkbox-forms from ordered?)))))
 
-(def (list-marker-body ordered?)
+(def (list-marker-body (ordered? :- :boolean))
   `(,@(source-list-item-open-forms list-rule list-scope ordered? bullet-span: 'with-separator)
     ,@(list-content-forms (source-list-content-offset list-scope) ordered?)
     ,(source-list-reset-blank-form list-scope)))
@@ -97,8 +97,9 @@
     (set-bool after-heading (bool #f))))
 
 (def (list-or-element-form table-close-form fixed-width-close close-paragraph
-                           comment-line? comment-line-forms
-                           org-table-or-element-form continuation-element-forms heading-level)
+                           comment-line? (comment-line-forms :- :procedure)
+                           (org-table-or-element-form :- :procedure)
+                           (continuation-element-forms :- :procedure) heading-level)
   `(,(source-list-scan-form list-rule list-scope)
     (join-once ,list-handled
       ((if (and ,(source-list-present-condition list-scope)

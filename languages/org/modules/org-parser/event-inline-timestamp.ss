@@ -21,7 +21,7 @@
 
 ;; The native event tree owns clock components and inline range boundaries.
 ;; Rust only converts these classified decimal fields to its ABI value types.
-(def (timestamp-clock-events from until hour minute)
+(def (timestamp-clock-events from until (hour :- :symbol) (minute :- :symbol))
   (let* ((colon `(line-scan-until ,from ":"))
          (minute-start `(line-step ,colon)))
     `((if (and (offset-less? ,from ,colon)
@@ -35,7 +35,7 @@
           ((if (offset-less? ,from ,until)
                ((token TimestampTimeText ,from ,until)) ()))))))
 
-(def (timestamp-time-events from until (second? #f))
+(def (timestamp-time-events from until (second? : :boolean := #f))
   (let (dash `(line-scan-until ,from "-"))
     `((start-node ,(if second? 'TimestampSecondTime 'TimestampTime))
       (if (offset-less? ,dash ,until)
@@ -54,7 +54,9 @@
 
 ;; Classify complete cookies here, not by a permissive byte alphabet followed
 ;; by a Rust projection rejecting malformed signs, digits or units.
-(def (timestamp-cookie-forms from until prefixes node mark value unit otherwise)
+(def (timestamp-cookie-forms from until (prefixes :- :list) (node :- :symbol)
+                             (mark :- :symbol) (value :- :symbol) (unit :- :symbol)
+                             (otherwise :- :list))
   (if (null? prefixes)
     otherwise
     (let* ((prefix (car prefixes))
@@ -114,7 +116,7 @@
               (set-uint inline-timestamp-diary-opens (uint 0))
               (set-uint inline-timestamp-diary-closes (uint 0))) ())))))
 
-(def (timestamp-following-range? mode opening)
+(def (timestamp-following-range? (mode :- :fixnum) (opening :- :string))
   `(and (uint-equal? (state inline-timestamp-mode) (uint ,mode))
         (or (and ,(source-pattern-at? inline-next (string-append "--" opening))
                  ,(timestamp-date-at? (source-pattern-end inline-next "--")))
@@ -172,7 +174,7 @@
 
 (def timestamp-field-index '(line-index timestamp-field-byte-index))
 (def timestamp-field-next `(line-step ,timestamp-field-index))
-(def (timestamp-field-events until (second? #f))
+(def (timestamp-field-events until (second? : :boolean := #f))
   (let (from '(state-offset timestamp-field-start))
     `((if (offset-less? ,from ,until)
           ((if (line-bytes-all-in? ,from ,until
@@ -192,7 +194,7 @@
                        `((token TimestampTrivia ,from ,until))))))))
           ()))))
 
-(def (timestamp-tail-events date-end close (second? #f))
+(def (timestamp-tail-events date-end close (second? : :boolean := #f))
   `((if (offset-less? ,date-end ,close)
         ((if (uint-not-equal? (state timestamp-field-start)
                               (offset (line-step ,date-end)))
@@ -209,7 +211,7 @@
                  (set-uint timestamp-field-start
                            (offset ,timestamp-field-next))) ())))
          ,@(timestamp-field-events close second?)) ())))
-(def (timestamp-point-events opening close (second? #f))
+(def (timestamp-point-events opening close (second? : :boolean := #f))
   (let ((date-start (timestamp-date-start opening))
         (date-end (timestamp-date-end opening)))
     `((start-node OrgTimestampPoint)
@@ -231,7 +233,8 @@
       (token TimestampDelimiter ,close (line-step ,close))
       (finish-node))))
 
-(def (timestamp-range-form closer node close after-close separator otherwise)
+(def (timestamp-range-form (closer :- :string) (node :- :symbol) close after-close
+                           (separator :- :string) (otherwise :- :list))
   (let* ((second-open (source-pattern-end after-close separator))
          (second-close `(line-scan-until ,second-open ,closer))
          (delimiter (char->integer (string-ref closer 0)))
@@ -248,7 +251,7 @@
           (finish-node))
          ,otherwise)))
 
-(def (timestamp-candidate-forms closer node)
+(def (timestamp-candidate-forms (closer :- :string) (node :- :symbol))
   (let* ((close `(line-scan-until start ,closer))
          (after-close `(line-step ,close))
          (delimiter (char->integer (string-ref closer 0)))

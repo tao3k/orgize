@@ -3,7 +3,7 @@
 ;;; No second headline node or parser-engine semantics are introduced.
 
 (import (only-in :std/string/misc string-trim)
-        (only-in :gerbil-parser/text-support
+        (only-in :gerbil-parser/text/strings
                  string-before ascii-ci=?
                  string-after string-first-word
                  string-trim-start
@@ -37,7 +37,7 @@
         memory-headline-state
         todo-directive?)
 
-(def (split-first text)
+(def (split-first (text :- :string))
   (let (size (string-length text))
     (let loop ((index 0))
       (cond
@@ -47,7 +47,7 @@
               (string-trim (substring text index size))))
        (else (loop (+ index 1)))))))
 
-(def (split-last value)
+(def (split-last (value :- :string))
   (let (size (string-length value))
     (let loop ((index (- size 1)))
       (cond
@@ -57,25 +57,28 @@
               (string-trim (substring value (+ index 1) size))))
        (else (loop (- index 1)))))))
 
-(def (todo-directive? key)
-  (or (ascii-ci=? key "TODO")
-      (ascii-ci=? key "SEQ_TODO")
-      (ascii-ci=? key "TYP_TODO")))
+(def (todo-directive? key) => :boolean
+  (if (and (string? key)
+           (or (ascii-ci=? key "TODO")
+               (ascii-ci=? key "SEQ_TODO")
+               (ascii-ci=? key "TYP_TODO")))
+    #t #f))
 
 ;; A file-local directive's keyword words are an Org-owned algorithm.  The
 ;; AOT functions return typed vectors, not generated source or a string wire.
-(def (todo-word-name word)
+(def (todo-word-name (word :- :string))
   (string-before word "("))
 
-(def (todo-open-words directive)
+(def (todo-open-words (directive :- :string))
   (map todo-word-name
          (string-words (string-before directive "|"))))
 
-(def (todo-done-words directive)
+(def (todo-done-words (directive :- :string))
   (map todo-word-name
          (string-words (string-after directive "|"))))
 
-(def (todo-word-state candidate directives configured-todo configured-done)
+(def (todo-word-state (candidate :- :string) (directives :- :list)
+                      (configured-todo :- :list) (configured-done :- :list)) => :string
   (if (equal? candidate "") ""
     (if (null? directives)
       (if (ormap (lambda (word) (equal? candidate word)) configured-todo)
@@ -102,10 +105,11 @@
           "done" "")))))
 
 ;; File-local keyword Elements override the caller's configured TODO profile.
-(def (todo-state-from-directives title directives configured-todo configured-done)
+(def (todo-state-from-directives (title :- :string) (directives :- :list)
+                                 (configured-todo :- :list) (configured-done :- :list)) => :string
   (todo-word-state (string-first-word title) directives configured-todo configured-done))
 
-(def (headline-todo-fields title open done)
+(def (headline-todo-fields (title :- :string) (open :- :list) (done :- :list))
   (let* ((title (string-trim title))
          (parts (split-first title))
          (word (car parts))
@@ -115,13 +119,15 @@
         (values state word (cdr parts)))))
 
 ;; The keyword value is a source-owned string, not a Rust re-parse of title.
-(def (todo-keyword-from-directives title directives configured-todo configured-done)
+(def (todo-keyword-from-directives (title :- :string) (directives :- :list)
+                                   (configured-todo :- :list) (configured-done :- :list))
   (if (equal? (todo-state-from-directives
                  title directives configured-todo configured-done) "")
       ""
       (string-first-word title)))
 
-(def (headline-content-after-todo title directives configured-todo configured-done)
+(def (headline-content-after-todo (title :- :string) (directives :- :list)
+                                  (configured-todo :- :list) (configured-done :- :list))
   (if (equal? (todo-keyword-from-directives
                  title directives configured-todo configured-done) "")
       (string-trim title)
@@ -129,7 +135,7 @@
 
 ;; The source-backed title excludes the tag suffix but retains its preceding
 ;; whitespace. TODO and priority are admitted by the same Scheme algorithms.
-(def (headline-source-title title-body todo-keyword)
+(def (headline-source-title (title-body :- :string) (todo-keyword :- :string))
   (let* ((after-todo
             (if (equal? todo-keyword "") title-body
               (string-trim-start (string-after title-body todo-keyword))))
@@ -138,30 +144,32 @@
         (string-trim-start (string-after after-todo first))
         (string-trim-start after-todo))))
 
-(def (planning-key-kind key)
+(def (planning-key-kind (key :- :string)) => :string
   (if (ascii-ci=? key "SCHEDULED") "scheduled"
     (if (ascii-ci=? key "DEADLINE") "deadline"
       (if (ascii-ci=? key "CLOSED") "closed" ""))))
 
-(def (priority-token? word)
-  (and (string-prefix? word "[#")
-       (string-suffix? word "]")
-       (let* ((after-prefix (string-after word "[#"))
-              (inner (string-before after-prefix "]")))
-         (and (equal? (string-after after-prefix "]") "")
-              (or (string-single-ascii-uppercase? inner)
-                  (string-unsigned-at-most? inner 64))))))
+(def (priority-token? word) => :boolean
+  (if (and (string? word)
+           (string-prefix? word "[#")
+           (string-suffix? word "]")
+           (let* ((after-prefix (string-after word "[#"))
+                  (inner (string-before after-prefix "]")))
+             (and (equal? (string-after after-prefix "]") "")
+                  (or (string-single-ascii-uppercase? inner)
+                      (string-unsigned-at-most? inner 64)))))
+    #t #f))
 
 ;; Return only an admitted cookie's value.  The empty string means that the
 ;; headline has no priority; the Rust projection never scans title syntax.
-(def (headline-priority-cookie content)
+(def (headline-priority-cookie (content :- :string))
   (let* ((word (string-first-word content))
            (after-prefix (string-after word "[#")))
       (if (priority-token? word)
         (string-before after-prefix "]")
         "")))
 
-(def (headline-display-title content has-tags)
+(def (headline-display-title (content :- :string) has-tags)
   (let* ((trimmed (string-trim content))
          (without-priority
           (if (string-prefix? trimmed "[#")
@@ -173,35 +181,40 @@
           (if parts (car parts) ""))
         without-priority)))
 
-(def (headline-anchor-slug title)
+(def (headline-anchor-slug (title :- :string))
   (let* ((lower (string-lowercase title)))
     (string-join (string-words lower) "-")))
 
 ;; Org's COMMENT marker is a case-sensitive headline word after TODO and
 ;; priority have been resolved. Structural keywords remain case-insensitive.
-(def (headline-comment? display-title)
-  (equal? (string-first-word display-title) "COMMENT"))
+(def (headline-comment? display-title) => :boolean
+  (if (and (string? display-title)
+           (equal? (string-first-word display-title) "COMMENT"))
+    #t #f))
 
 ;; A query checks the source keyword only after the same Scheme-owned state
 ;; algorithm admits it under file-local or configured declarations. The call is
 ;; lowered to Rust with an explicit typed pure-function signature.
-(def (todo-keyword-matches? title directives configured-todo configured-done expected)
+(def (todo-keyword-matches? (title :- :string) (directives :- :list)
+                            (configured-todo :- :list) (configured-done :- :list)
+                            (expected :- :string)) => :boolean
   (let* ((state (todo-state-from-directives
                    title directives configured-todo configured-done))
            (candidate (string-first-word title)))
-      (and (or (equal? state "todo") (equal? state "done"))
-           (equal? candidate expected))))
+      (if (and (or (equal? state "todo") (equal? state "done"))
+               (equal? candidate expected))
+        #t #f)))
 
 ;; Memory is a projection of admitted headline, planning and tag Elements.
 ;; Rust supplies those typed Element facts; this Scheme function owns their
 ;; lifecycle meaning in both the interpreter and the AOT consumer.
-(def (memory-headline-state todo-type closed planned archived)
+(def (memory-headline-state (todo-type :- :string) closed planned archived) => :string
   (if archived "archived"
     (if (or (equal? todo-type "done") closed) "closed"
       (if (or (equal? todo-type "todo") planned) "current"
         "background"))))
 
-(def (document-todo-directives records kind-of field-of)
+(def (document-todo-directives (records :- :list) (kind-of :- :procedure) (field-of :- :procedure))
   (let loop ((rest records) (directives '()))
     (if (null? rest)
       (reverse directives)
@@ -213,11 +226,13 @@
           (loop (cdr rest) (cons value directives))
           (loop (cdr rest) directives))))))
 
-(def (tag-char? char)
-  (or (char-alphabetic? char) (char-numeric? char)
-      (memv char '(#\_ #\@ #\# #\%))))
+(def (tag-char? char) => :boolean
+  (if (and (char? char)
+           (or (char-alphabetic? char) (char-numeric? char)
+               (memv char '(#\_ #\@ #\# #\%))))
+    #t #f))
 
-(def (tag-token word)
+(def (tag-token (word :- :string))
   (let (size (string-length word))
     (and (> size 2)
          (char=? (string-ref word 0) #\:)
@@ -233,7 +248,8 @@
                         tags)
                 tags)))))
 
-(def (decode-headline title directives configured-todo configured-done)
+(def (decode-headline (title :- :string) (directives :- :list)
+                      (configured-todo :- :list) (configured-done :- :list))
   (let* ((state-value (todo-state-from-directives
                        title directives configured-todo configured-done))
          (state (if (equal? state-value "") #f state-value))
@@ -255,7 +271,7 @@
      todo state priority (or tags '()))))
 
 (def (org-element-with-headline-properties
-      graph (configured-todo '("TODO")) (configured-done '("DONE")))
+      graph (configured-todo : :list := '("TODO")) (configured-done : :list := '("DONE")))
   (unless (org-element-graph-view? graph)
     (error "headline properties require an admitted Org Element graph" graph))
   (let* ((records (org-element-graph-records graph))

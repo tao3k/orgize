@@ -9,7 +9,7 @@
 (export main contract-link-anchor runtime-link-anchor)
 (def contract-link-anchor orgize-c-round-trip)
 (def runtime-link-anchor orgize-scheme-runtime-link-anchor)
-(def (main) (void))
+(def (main) => :void (void))
 
 (begin-foreign
   (namespace ("orgize/bindings/c/orgize-parser#" copy-request orgize-parse-events))

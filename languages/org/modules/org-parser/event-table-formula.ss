@@ -2,7 +2,7 @@
 ;;; Org TBLFM syntax is composed from admitted POO source-fragment policies.
 ;;; The same helpers run in Scheme tests and the native event AOT program.
 
-(import (only-in :gerbil-parser/rust-runtime-event-support
+(import (only-in :gerbil-parser/language-support/source-fragments/objects
                  make-source-delimited-fragment
                  make-source-first-split
                  make-source-reference-scan
@@ -44,10 +44,10 @@
    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789$@#<>_+-"
    "remote(" 'FormulaRemoteReference 'OrgTableFormulaReference 'FormulaText))
 
-(def (policy-helper name policy initial forms)
+(def (policy-helper (name :- :symbol) policy (initial :- :procedure) (forms :- :procedure))
   (make-org-event-helper name (initial policy) (forms policy)))
 
-(def (content-helper name node owner)
+(def (content-helper (name :- :symbol) (node :- :symbol) (owner :- :symbol))
   (make-org-event-helper
    name source-content-initial
    (source-content-forms

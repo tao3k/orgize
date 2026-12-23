@@ -22,46 +22,49 @@
             (make-org-element-query "org-data" #f #f 'at 'scope)
             (make-org-contract-expectation 'exactly 1)))))
 
-(def (definitions? values)
-  (and (list? values) (every org-contract-definition? values)))
+(def (definitions? items) => :boolean
+  (if (and (list? items) (every org-contract-definition? items))
+    #t #f))
 
 (def (org-directory-contracts profile common-definitions)
   (unless (and (org-directory-profile? profile)
                (definitions? common-definitions))
     (error "invalid Org Directory Profile or common Contract input"))
-  (let ((seen (make-hash-table))
-        (definitions
-         (append (list mandatory-document-contract) (.ref profile 'builtin) common-definitions
-                 (if (.slot? (.ref profile 'contracts) 'definitions)
-                     (.ref (.ref profile 'contracts) 'definitions) '())
-                 (.ref profile 'local))))
-    (for-each
-     (lambda (definition)
-       (let ((id (org-contract-definition-id definition))
-             (assertions (make-hash-table)))
-         (when (hash-get seen id)
-           (error "conflicting Org Contract identity" id))
-         (hash-put! seen id #t)
-         (for-each
-          (lambda (assertion)
-            (let (id (org-contract-assertion-id assertion))
-              (when (hash-get assertions id)
-                (error "duplicate Org Contract assertion identity" id))
-              (hash-put! assertions id #t)))
-          (org-contract-definition-assertions definition))))
-     definitions)
-    definitions))
+  (using ((common-definitions :- :list))
+    (let ((seen (make-hash-table))
+          (definitions
+           (append (list mandatory-document-contract) (.ref profile 'builtin) common-definitions
+                   (if (.slot? (.ref profile 'contracts) 'definitions)
+                       (.ref (.ref profile 'contracts) 'definitions) '())
+                   (.ref profile 'local))))
+      (for-each
+       (lambda (definition)
+         (let ((id (org-contract-definition-id definition))
+               (assertions (make-hash-table)))
+           (when (hash-get seen id)
+             (error "conflicting Org Contract identity" id))
+           (hash-put! seen id #t)
+           (for-each
+            (lambda (assertion)
+              (let (id (org-contract-assertion-id assertion))
+                (when (hash-get assertions id)
+                  (error "duplicate Org Contract assertion identity" id))
+                (hash-put! assertions id #t)))
+            (org-contract-definition-assertions definition))))
+       definitions)
+      definitions)))
 
 ;; Pure conjunction over admitted definitions and an exact source-derived graph.
 ;; This result is validation, not Governance authorization or owner authority.
 (def (org-directory-evaluate definitions graph scope-id)
   (unless (definitions? definitions)
     (error "Org Directory evaluation requires admitted Contracts"))
-  (let (results-value
-        (apply append
-               (map (lambda (definition)
-                      (org-contract-evaluate-definition definition graph scope-id))
-                    definitions)))
-    (.o results: results-value
-        passed?: (every org-contract-result-passed? results-value)
-        action-authority?: #f)))
+  (using ((definitions :- :list))
+    (let (results-value
+          (apply append
+                 (map (lambda (definition)
+                        (org-contract-evaluate-definition definition graph scope-id))
+                      definitions)))
+      (.o results: results-value
+          passed?: (every org-contract-result-passed? results-value)
+          action-authority?: #f))))

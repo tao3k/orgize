@@ -11,6 +11,7 @@ env:
   CARGO_INCREMENTAL: 0
   CARGO_TERM_COLOR: always
   GERBIL_PATH: ${{ github.workspace }}/.gerbil-ci
+  CORCXXFLAGS_GAMBUILD: -pipe -foptimize-sibling-calls -D___SINGLE_HOST_LIMIT=512
   # Steps in one job are serial; the existing owner revalidates source/toolchain fingerprints.
   ORGIZE_GERBIL_NATIVE_OUTPUT: ${{ github.workspace }}/target/program-objects
 
